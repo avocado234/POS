@@ -1,0 +1,342 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { X, Upload, Trash2 } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import {
+  deleteProductAction,
+  upsertProductAction,
+} from "@/app/(app)/inventory/actions";
+import type { Product, UserRole } from "@/types/database";
+
+const COLOR_SWATCHES = [
+  "#334155",
+  "#059669",
+  "#0284c7",
+  "#7c3aed",
+  "#db2777",
+  "#d97706",
+  "#dc2626",
+  "#171717",
+];
+
+interface ProductFormModalProps {
+  product: Product | null;
+  role: UserRole;
+  onClose: () => void;
+}
+
+export function ProductFormModal({
+  product,
+  role,
+  onClose,
+}: ProductFormModalProps) {
+  const isEditing = Boolean(product);
+  const [name, setName] = useState(product?.name ?? "");
+  const [defaultPrice, setDefaultPrice] = useState(
+    product ? String(product.default_price) : ""
+  );
+  const [initialStock, setInitialStock] = useState("0");
+  const [lowThreshold, setLowThreshold] = useState(
+    product ? String(product.low_stock_threshold) : "5"
+  );
+  const [colorTag, setColorTag] = useState(product?.color_tag ?? "#334155");
+  const [imageUrl, setImageUrl] = useState<string | null>(
+    product?.image_url ?? null
+  );
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setError("รูปภาพต้องมีขนาดไม่เกิน 5MB");
+      return;
+    }
+
+    setError(null);
+    setUploading(true);
+    try {
+      const supabase = createClient();
+      const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+      const filePath = `products/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const { error: uploadError } = await supabase.storage
+        .from("product-images")
+        .upload(filePath, file, { upsert: true });
+
+      if (uploadError) {
+        setError(`อัปโหลดรูปไม่สำเร็จ: ${uploadError.message}`);
+        return;
+      }
+
+      const {
+        data: { publicUrl },
+      } = supabase.storage.from("product-images").getPublicUrl(filePath);
+      setImageUrl(publicUrl);
+    } catch {
+      setError("เกิดข้อผิดพลาดระหว่างอัปโหลดรูปภาพ");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+
+    startTransition(async () => {
+      const res = await upsertProductAction({
+        id: product?.id,
+        name: name.trim(),
+        defaultPrice: Math.max(Number(defaultPrice) || 0, 0),
+        initialStock: isEditing
+          ? undefined
+          : Math.max(Math.trunc(Number(initialStock) || 0), 0),
+        lowStockThreshold: Math.max(Math.trunc(Number(lowThreshold) || 0), 0),
+        colorTag,
+        imageUrl,
+      });
+
+      if (!res.ok) {
+        setError(res.error ?? "บันทึกข้อมูลสินค้าไม่สำเร็จ");
+        return;
+      }
+      onClose();
+    });
+  }
+
+  function handleDelete() {
+    if (!product) return;
+    setError(null);
+    startTransition(async () => {
+      const res = await deleteProductAction(product.id);
+      if (!res.ok) {
+        setError(res.error ?? "ลบสินค้าไม่สำเร็จ");
+        return;
+      }
+      onClose();
+    });
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 sm:items-center sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={isEditing ? "แก้ไขรายการสินค้า" : "เพิ่มรายการสินค้าใหม่"}
+    >
+      <div className="flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-2xl bg-[var(--color-card)] sm:rounded-2xl">
+        <div className="flex items-center justify-between border-b border-[var(--color-border)] px-4 py-3.5">
+          <h2 className="text-base font-semibold">
+            {isEditing ? "แก้ไขรายการสินค้า" : "เพิ่มรายการสินค้าใหม่"}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="ปิดหน้าต่าง"
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-[var(--color-muted-foreground)] hover:bg-slate-100"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <form
+          onSubmit={handleSubmit}
+          className="flex-1 space-y-4 overflow-y-auto p-4"
+        >
+          <div>
+            <label
+              htmlFor="product-name"
+              className="mb-1 block text-sm font-medium"
+            >
+              ชื่อรายการเสื้อผ้า
+            </label>
+            <input
+              id="product-name"
+              type="text"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="เช่น เสื้อยืด, เสื้อคอปก, เสื้อแขนยาว"
+              className="min-h-11 w-full rounded-lg border border-[var(--color-border)] px-3 text-base focus:border-[var(--color-primary)] focus:outline-none"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label
+                htmlFor="product-price"
+                className="mb-1 block text-sm font-medium"
+              >
+                ราคาขายปกติ (บาท)
+              </label>
+              <input
+                id="product-price"
+                type="number"
+                min={0}
+                step="1"
+                inputMode="decimal"
+                required
+                value={defaultPrice}
+                onChange={(e) => setDefaultPrice(e.target.value)}
+                placeholder="199"
+                className="tabular-nums min-h-11 w-full rounded-lg border border-[var(--color-border)] px-3 text-base focus:border-[var(--color-primary)] focus:outline-none"
+              />
+            </div>
+
+            {!isEditing ? (
+              <div>
+                <label
+                  htmlFor="product-stock"
+                  className="mb-1 block text-sm font-medium"
+                >
+                  จำนวนตั้งต้น (ตัว)
+                </label>
+                <input
+                  id="product-stock"
+                  type="number"
+                  min={0}
+                  step="1"
+                  inputMode="numeric"
+                  value={initialStock}
+                  onChange={(e) => setInitialStock(e.target.value)}
+                  className="tabular-nums min-h-11 w-full rounded-lg border border-[var(--color-border)] px-3 text-base focus:border-[var(--color-primary)] focus:outline-none"
+                />
+              </div>
+            ) : (
+              <div>
+                <label
+                  htmlFor="product-threshold"
+                  className="mb-1 block text-sm font-medium"
+                >
+                  แจ้งเตือนใกล้หมด (ตัว)
+                </label>
+                <input
+                  id="product-threshold"
+                  type="number"
+                  min={0}
+                  step="1"
+                  inputMode="numeric"
+                  value={lowThreshold}
+                  onChange={(e) => setLowThreshold(e.target.value)}
+                  className="tabular-nums min-h-11 w-full rounded-lg border border-[var(--color-border)] px-3 text-base focus:border-[var(--color-primary)] focus:outline-none"
+                />
+              </div>
+            )}
+          </div>
+
+          {!isEditing ? (
+            <div>
+              <label
+                htmlFor="product-threshold-new"
+                className="mb-1 block text-sm font-medium"
+              >
+                แจ้งเตือนเมื่อเหลือไม่เกิน (ตัว)
+              </label>
+              <input
+                id="product-threshold-new"
+                type="number"
+                min={0}
+                step="1"
+                inputMode="numeric"
+                value={lowThreshold}
+                onChange={(e) => setLowThreshold(e.target.value)}
+                className="tabular-nums min-h-11 w-full rounded-lg border border-[var(--color-border)] px-3 text-base focus:border-[var(--color-primary)] focus:outline-none"
+              />
+            </div>
+          ) : null}
+
+          <div>
+            <span className="mb-1.5 block text-sm font-medium">
+              สีป้ายสินค้า (กรณีไม่ใส่รูป)
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {COLOR_SWATCHES.map((hex) => (
+                <button
+                  key={hex}
+                  type="button"
+                  onClick={() => setColorTag(hex)}
+                  aria-label={`เลือกสี ${hex}`}
+                  className={`h-9 w-9 cursor-pointer rounded-full border-2 transition-transform ${
+                    colorTag === hex
+                      ? "scale-110 border-slate-900 ring-2 ring-slate-900/20"
+                      : "border-white"
+                  }`}
+                  style={{ backgroundColor: hex }}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <span className="mb-1.5 block text-sm font-medium">
+              รูปภาพสินค้า (ไม่บังคับ)
+            </span>
+            <div className="flex items-center gap-3">
+              {imageUrl ? (
+                <img
+                  src={imageUrl}
+                  alt="ตัวอย่างรูปสินค้า"
+                  className="h-16 w-16 rounded-xl border border-[var(--color-border)] object-cover"
+                />
+              ) : null}
+              <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-[var(--color-border)] bg-slate-50 px-3 text-sm font-medium hover:bg-slate-100">
+                <Upload className="h-4 w-4" />
+                <span>{uploading ? "กำลังอัปโหลด..." : "เลือกรูป / ถ่ายรูป"}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleFileChange}
+                  disabled={uploading}
+                  className="sr-only"
+                />
+              </label>
+              {imageUrl ? (
+                <button
+                  type="button"
+                  onClick={() => setImageUrl(null)}
+                  className="cursor-pointer text-xs text-[var(--color-destructive)] hover:underline"
+                >
+                  ลบรูป
+                </button>
+              ) : null}
+            </div>
+          </div>
+
+          {error ? (
+            <div
+              role="alert"
+              className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-[var(--color-destructive)]"
+            >
+              {error}
+            </div>
+          ) : null}
+
+          <div className="flex flex-col gap-2 pt-2">
+            <button
+              type="submit"
+              disabled={isPending || uploading}
+              className="min-h-12 w-full cursor-pointer rounded-xl bg-[var(--color-primary)] font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+            >
+              {isPending ? "กำลังบันทึก..." : "บันทึกสินค้า"}
+            </button>
+
+            {isEditing && role === "owner" ? (
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={handleDelete}
+                className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 text-sm font-medium text-[var(--color-destructive)] hover:bg-red-100"
+              >
+                <Trash2 className="h-4 w-4" />
+                <span>ปิดการใช้งานสินค้านี้</span>
+              </button>
+            ) : null}
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

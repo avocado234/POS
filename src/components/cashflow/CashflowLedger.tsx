@@ -1,0 +1,260 @@
+"use client";
+
+import { useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { Plus, Trash2, TrendingUp, TrendingDown, Wallet } from "lucide-react";
+import { TransactionFormModal } from "@/components/cashflow/TransactionFormModal";
+import { deleteTransactionAction } from "@/app/(app)/cashflow/actions";
+import { formatBaht, formatDateTimeTH } from "@/lib/format";
+import type { Transaction, TransactionType } from "@/types/database";
+
+interface CashflowLedgerProps {
+  transactions: Transaction[];
+  period: string;
+  startDate: string;
+  endDate: string;
+}
+
+export function CashflowLedger({
+  transactions,
+  period,
+  startDate,
+  endDate,
+}: CashflowLedgerProps) {
+  const router = useRouter();
+  const [typeFilter, setTypeFilter] = useState<"all" | TransactionType>("all");
+  const [showModal, setShowModal] = useState(false);
+  const [customStart, setCustomStart] = useState(startDate);
+  const [customEnd, setCustomEnd] = useState(endDate);
+  const [isPending, startTransition] = useTransition();
+
+  const summary = useMemo(() => {
+    let income = 0;
+    let expense = 0;
+    for (const tx of transactions) {
+      const amt = Number(tx.amount);
+      if (tx.type === "income") income += amt;
+      else expense += amt;
+    }
+    return { income, expense, net: income - expense };
+  }, [transactions]);
+
+  const filtered = useMemo(() => {
+    if (typeFilter === "all") return transactions;
+    return transactions.filter((tx) => tx.type === typeFilter);
+  }, [transactions, typeFilter]);
+
+  function selectPeriod(next: "today" | "month" | "custom") {
+    if (next === "custom") {
+      router.push(
+        `/cashflow?period=custom&start=${customStart}&end=${customEnd}`
+      );
+      return;
+    }
+    router.push(`/cashflow?period=${next}`);
+  }
+
+  function handleDelete(id: string) {
+    startTransition(async () => {
+      await deleteTransactionAction(id);
+    });
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <h1 className="text-lg font-bold text-[var(--color-foreground)]">
+            รายรับ - รายจ่ายร้านค้า
+          </h1>
+          <p className="text-xs text-[var(--color-muted-foreground)]">
+            เฉพาะเจ้าของร้าน · ยอดขายหน้าร้านบันทึกให้อัตโนมัติ
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowModal(true)}
+          className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-3.5 text-xs font-semibold text-white hover:bg-slate-800"
+        >
+          <Plus className="h-4 w-4" />
+          <span>จดเพิ่ม</span>
+        </button>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-1.5">
+        {(
+          [
+            { key: "today", label: "วันนี้" },
+            { key: "month", label: "เดือนนี้" },
+            { key: "custom", label: "กำหนดเอง" },
+          ] as const
+        ).map((item) => (
+          <button
+            key={item.key}
+            type="button"
+            onClick={() => selectPeriod(item.key)}
+            className={`min-h-9 cursor-pointer rounded-lg border px-3 text-xs font-medium ${
+              period === item.key
+                ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
+                : "border-[var(--color-border)] bg-white hover:bg-slate-50"
+            }`}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      {period === "custom" ? (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--color-border)] bg-white p-3">
+          <input
+            type="date"
+            value={customStart}
+            onChange={(e) => setCustomStart(e.target.value)}
+            className="min-h-9 rounded-lg border border-[var(--color-border)] px-2.5 text-xs"
+          />
+          <span className="text-xs text-[var(--color-muted-foreground)]">
+            ถึง
+          </span>
+          <input
+            type="date"
+            value={customEnd}
+            onChange={(e) => setCustomEnd(e.target.value)}
+            className="min-h-9 rounded-lg border border-[var(--color-border)] px-2.5 text-xs"
+          />
+          <button
+            type="button"
+            onClick={() => selectPeriod("custom")}
+            className="min-h-9 cursor-pointer rounded-lg bg-[var(--color-primary)] px-3 text-xs font-medium text-white"
+          >
+            ดูข้อมูล
+          </button>
+        </div>
+      ) : null}
+
+      <div className="grid grid-cols-3 gap-2.5">
+        <div className="rounded-xl border border-[var(--color-border)] bg-white p-3">
+          <div className="flex items-center gap-1 text-[11px] text-[var(--color-muted-foreground)]">
+            <TrendingUp className="h-3.5 w-3.5 text-emerald-600" />
+            <span>รายรับ</span>
+          </div>
+          <p className="tabular-nums mt-1 text-base font-bold text-emerald-700 sm:text-lg">
+            {formatBaht(summary.income)}
+          </p>
+        </div>
+        <div className="rounded-xl border border-[var(--color-border)] bg-white p-3">
+          <div className="flex items-center gap-1 text-[11px] text-[var(--color-muted-foreground)]">
+            <TrendingDown className="h-3.5 w-3.5 text-red-600" />
+            <span>รายจ่าย</span>
+          </div>
+          <p className="tabular-nums mt-1 text-base font-bold text-[var(--color-destructive)] sm:text-lg">
+            {formatBaht(summary.expense)}
+          </p>
+        </div>
+        <div className="rounded-xl border border-[var(--color-border)] bg-white p-3">
+          <div className="flex items-center gap-1 text-[11px] text-[var(--color-muted-foreground)]">
+            <Wallet className="h-3.5 w-3.5 text-slate-600" />
+            <span>คงเหลือ</span>
+          </div>
+          <p
+            className={`tabular-nums mt-1 text-base font-bold sm:text-lg ${
+              summary.net >= 0
+                ? "text-[var(--color-foreground)]"
+                : "text-[var(--color-destructive)]"
+            }`}
+          >
+            {formatBaht(summary.net)}
+          </p>
+        </div>
+      </div>
+
+      <div className="flex gap-1.5">
+        {(
+          [
+            { key: "all", label: `ทั้งหมด (${transactions.length})` },
+            { key: "income", label: "เฉพาะรายรับ" },
+            { key: "expense", label: "เฉพาะรายจ่าย" },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            onClick={() => setTypeFilter(tab.key)}
+            className={`min-h-8 cursor-pointer rounded-lg border px-3 text-xs font-medium ${
+              typeFilter === tab.key
+                ? "border-[var(--color-primary)] bg-slate-900 text-white"
+                : "border-[var(--color-border)] bg-white text-[var(--color-foreground)]"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-[var(--color-border)] bg-white p-8 text-center text-sm text-[var(--color-muted-foreground)]">
+          ยังไม่มีรายการรับ-จ่ายในช่วงเวลานี้
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {filtered.map((tx) => {
+            const isIncome = tx.type === "income";
+            return (
+              <div
+                key={tx.id}
+                className="flex items-center justify-between gap-3 rounded-xl border border-[var(--color-border)] bg-white p-3.5"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-sm font-semibold text-[var(--color-foreground)]">
+                      {tx.category}
+                    </span>
+                    {tx.is_auto ? (
+                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+                        อัตโนมัติ
+                      </span>
+                    ) : null}
+                    <span className="rounded bg-slate-50 px-1.5 py-0.5 text-[10px] text-slate-500">
+                      {tx.payment_method === "cash" ? "เงินสด" : "โอน"}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 truncate text-xs text-[var(--color-muted-foreground)]">
+                    {formatDateTimeTH(tx.occurred_at)}
+                    {tx.note ? ` · ${tx.note}` : ""}
+                  </p>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-2">
+                  <span
+                    className={`tabular-nums text-sm font-bold ${
+                      isIncome
+                        ? "text-emerald-700"
+                        : "text-[var(--color-destructive)]"
+                    }`}
+                  >
+                    {isIncome ? "+" : "-"}
+                    {formatBaht(Number(tx.amount), true)}
+                  </span>
+                  {!tx.is_auto ? (
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={() => handleDelete(tx.id)}
+                      aria-label="ลบรายการ"
+                      className="cursor-pointer rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-[var(--color-destructive)]"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {showModal ? (
+        <TransactionFormModal onClose={() => setShowModal(false)} />
+      ) : null}
+    </div>
+  );
+}

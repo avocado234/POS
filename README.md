@@ -1,36 +1,75 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ClothPOS — ระบบขายหน้าร้าน เช็คสต็อก และรายรับ-รายจ่ายร้านเสื้อผ้า
 
-## Getting Started
+เว็บแอปพลิเคชันแบบ **Mobile-First + PWA** สำหรับร้านขายเสื้อผ้า พัฒนาด้วย **Next.js (App Router, TypeScript)**, **Tailwind CSS**, **Supabase (PostgreSQL + Auth + Storage + RLS)** พร้อมรองรับการ Deploy บน **Vercel**
 
-First, run the development server:
+## ฟีเจอร์หลัก
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+1. **ระบบขายหน้าร้าน (POS) (`/pos`)**
+   - ออกแบบสำหรับจอมือถือ แตะเพิ่มสินค้าลงตะกร้าได้รวดเร็ว
+   - แก้ไขราคาขายต่อชิ้น หรือใส่ส่วนลดท้ายบิลได้
+   - รองรับ **เงินสด** (คำนวณเงินทอนอัตโนมัติ) และ **โอนเงิน / QR พร้อมเพย์** (สร้าง QR Code ฝังยอดเงินตามบิลอัตโนมัติ)
+   - ปิดบิลแล้ว **ตัดสต็อก + บันทึกเป็นรายรับร้านค้าอัตโนมัติ** (เจ้าของร้านสามารถยกเลิกบิลเพื่อคืนสต็อกได้)
+
+2. **ระบบเช็คของ & สต็อก (`/inventory`)**
+   - เพิ่มรายการเสื้อผ้าได้ตลอด (1 ประเภท = 1 รายการ เช่น เสื้อยืด, เสื้อแขนยาว, เสื้อคอปก)
+   - อัปโหลดรูปภาพสินค้าเก็บใน Supabase Storage หรือเลือกสีป้ายแทนได้
+   - **รับของเข้า (Stock-in)**: เพิ่มจำนวนสต็อกได้ทันที และเจ้าของร้านเลือกให้บันทึกลงรายจ่ายค่าซื้อสินค้าเข้าร้านอัตโนมัติได้
+   - **เช็คสต็อกจริง (Stock Audit)**: นับของจริงหน้าร้านเทียบกับยอดในระบบและปรับยอดพร้อมเก็บประวัติ
+   - แจ้งเตือนสินค้าใกล้หมดและสินค้าหมด
+
+3. **ระบบรายรับ - รายจ่าย (`/cashflow` — เฉพาะเจ้าของร้าน)**
+   - แสดงยอดรวม **รายรับ - รายจ่าย - คงเหลือสุทธิ**
+   - รวมยอดขายหน้าร้านและค่าซื้อของเข้าอัตโนมัติ พร้อมฟอร์มจดรายรับ/รายจ่ายอื่นๆ (ค่าเช่าที่, ค่าน้ำ/ไฟ, ค่าถุง ฯลฯ)
+
+4. **รายงานสรุป (`/reports` — เฉพาะเจ้าของร้าน)**
+   - กราฟเปรียบเทียบรายรับ-รายจ่ายรายวัน
+   - สัดส่วนรายจ่ายแยกตามหมวดหมู่ และรายการเสื้อผ้าขายดี
+   - **Export CSV (รองรับภาษาไทยใน Excel)**
+
+5. **การจัดการสิทธิ์ (2 บทบาท)**
+   - **เจ้าของร้าน (Owner)**: เข้าถึงทุกหน้า รวมถึงต้นทุน รายรับ-รายจ่าย รายงาน และสร้าง/จัดการบัญชีพนักงาน
+   - **พนักงานขาย (Staff)**: ขายหน้าร้าน + เช็คสต็อก/รับของเข้าได้ แต่ไม่เห็นข้อมูลรายรับ-รายจ่าย และไม่สามารถยกเลิกบิลหรือลบสินค้าได้
+
+---
+
+## ขั้นตอนการติดตั้งและใช้งาน
+
+### 1. ตั้งค่า Supabase
+1. สร้างโปรเจคใหม่ใน [Supabase](https://supabase.com)
+2. เปิด **SQL Editor** ใน Supabase Dashboard แล้วคัดลอกโค้ดทั้งหมดจากไฟล์ `supabase/schema.sql` ไปรัน
+3. คัดลอกค่าจาก **Project Settings → API** (`Project URL`, `anon public key`, และ `service_role key`)
+
+### 2. ตั้งค่า Environment Variables
+คัดลอกไฟล์ `.env.example` เป็น `.env.local` แล้วใส่ค่าจาก Supabase:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
+SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 3. รันโปรเจคบนเครื่อง (Local Development)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm install
+npm run dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+เปิดเบราว์เซอร์ไปที่ `http://localhost:3000`
+- ครั้งแรกที่เข้าใช้งาน ให้กด **"ตั้งค่าบัญชีเจ้าของร้านครั้งแรก"** (หรือเข้า `/setup`) เพื่อสร้างรหัสเจ้าของร้านและชื่อร้าน
+- หลังจากเข้าสู่ระบบ สามารถไปที่เมนู **ตั้งค่า** เพื่อสร้างรหัสผ่านสำหรับพนักงานขาย และใส่เลขพร้อมเพย์ของร้านได้
 
-## Learn More
+### 4. การทดสอบและ Build
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npx tsx --test src/lib/__tests__/*.test.ts
+npx tsc --noEmit
+npm run lint
+npm run build
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### 5. Deploy ขึ้น GitHub & Vercel
+1. Push โค้ดขึ้น GitHub Repository (ไฟล์ `.env.local` ถูกกันไว้ใน `.gitignore` แล้ว)
+2. Import โปรเจคเข้า **Vercel**
+3. เพิ่ม Environment Variables ทั้ง 3 ตัว (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`) ใน Vercel Project Settings
+4. Deploy แล้วเปิดผ่านเบราว์เซอร์มือถือ จากนั้นกด **"เพิ่มลงหน้าจอโฮม" (Add to Home Screen)** เพื่อใช้งานแบบแอปเต็มจอ (PWA)

@@ -1,0 +1,478 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import {
+  LogOut,
+  Store,
+  UserPlus,
+  KeyRound,
+  Check,
+  Shield,
+  UserCheck,
+  UserX,
+} from "lucide-react";
+import { PromptPayQr } from "@/components/PromptPayQr";
+import {
+  createUserAccountAction,
+  resetUserPasswordAction,
+  signOutAction,
+  toggleUserActiveAction,
+  updateStoreSettingsAction,
+} from "@/app/(app)/settings/actions";
+import type { Profile, StoreSettings, UserRole } from "@/types/database";
+
+interface SettingsViewProps {
+  profile: Profile;
+  storeSettings: StoreSettings | null;
+  accounts: Profile[];
+}
+
+export function SettingsView({
+  profile,
+  storeSettings,
+  accounts,
+}: SettingsViewProps) {
+  const isOwner = profile.role === "owner";
+
+  // Store settings state
+  const [storeName, setStoreName] = useState(
+    storeSettings?.store_name ?? "ร้านเสื้อผ้าของฉัน"
+  );
+  const [promptpayId, setPromptpayId] = useState(
+    storeSettings?.promptpay_id ?? ""
+  );
+  const [promptpayName, setPromptpayName] = useState(
+    storeSettings?.promptpay_name ?? ""
+  );
+  const [storeMsg, setStoreMsg] = useState<string | null>(null);
+  const [storeErr, setStoreErr] = useState<string | null>(null);
+
+  // Create account state
+  const [newUsername, setNewUsername] = useState("");
+  const [newDisplayName, setNewDisplayName] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [newRole, setNewRole] = useState<UserRole>("staff");
+  const [acctMsg, setAcctMsg] = useState<string | null>(null);
+  const [acctErr, setAcctErr] = useState<string | null>(null);
+
+  // Reset password state
+  const [resetTargetId, setResetTargetId] = useState<string | null>(null);
+  const [resetPasswordVal, setResetPasswordVal] = useState("");
+
+  const [isPending, startTransition] = useTransition();
+
+  function handleSaveStore(e: React.FormEvent) {
+    e.preventDefault();
+    setStoreMsg(null);
+    setStoreErr(null);
+
+    startTransition(async () => {
+      const res = await updateStoreSettingsAction({
+        storeName,
+        promptpayId,
+        promptpayName,
+      });
+      if (!res.ok) {
+        setStoreErr(res.error ?? "บันทึกข้อมูลร้านไม่สำเร็จ");
+        return;
+      }
+      setStoreMsg("บันทึกข้อมูลร้านและพร้อมเพย์แล้ว");
+    });
+  }
+
+  function handleCreateAccount(e: React.FormEvent) {
+    e.preventDefault();
+    setAcctMsg(null);
+    setAcctErr(null);
+
+    startTransition(async () => {
+      const res = await createUserAccountAction({
+        username: newUsername,
+        displayName: newDisplayName,
+        password: newPassword,
+        role: newRole,
+      });
+      if (!res.ok) {
+        setAcctErr(res.error ?? "สร้างบัญชีไม่สำเร็จ");
+        return;
+      }
+      setNewUsername("");
+      setNewDisplayName("");
+      setNewPassword("");
+      setAcctMsg("สร้างบัญชีผู้ใช้งานเรียบร้อยแล้ว");
+    });
+  }
+
+  function handleToggleActive(target: Profile) {
+    setAcctErr(null);
+    startTransition(async () => {
+      const res = await toggleUserActiveAction(target.id, !target.is_active);
+      if (!res.ok) {
+        setAcctErr(res.error ?? "เปลี่ยนสถานะไม่สำเร็จ");
+      }
+    });
+  }
+
+  function handleResetPassword(targetId: string) {
+    setAcctErr(null);
+    setAcctMsg(null);
+    startTransition(async () => {
+      const res = await resetUserPasswordAction(targetId, resetPasswordVal);
+      if (!res.ok) {
+        setAcctErr(res.error ?? "เปลี่ยนรหัสผ่านไม่สำเร็จ");
+        return;
+      }
+      setResetTargetId(null);
+      setResetPasswordVal("");
+      setAcctMsg("เปลี่ยนรหัสผ่านเรียบร้อยแล้ว");
+    });
+  }
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-lg font-bold text-[var(--color-foreground)]">
+          {isOwner ? "ตั้งค่าร้าน & บัญชีผู้ใช้" : "ข้อมูลบัญชีผู้ใช้"}
+        </h1>
+        <p className="text-xs text-[var(--color-muted-foreground)]">
+          จัดการบัญชีที่กำลังใช้งาน{isOwner ? " และสร้างรหัสสำหรับพนักงาน" : ""}
+        </p>
+      </div>
+
+      {/* Current Account Card */}
+      <section className="rounded-xl border border-[var(--color-border)] bg-white p-4">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-base font-semibold text-[var(--color-foreground)]">
+              {profile.display_name}
+            </p>
+            <p className="text-xs text-[var(--color-muted-foreground)]">
+              ชื่อผู้ใช้: <span className="font-mono">{profile.username}</span> ·{" "}
+              {isOwner ? "เจ้าของร้าน" : "พนักงานขาย"}
+            </p>
+          </div>
+          <form action={signOutAction}>
+            <button
+              type="submit"
+              className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3.5 text-xs font-semibold text-[var(--color-destructive)] hover:bg-red-100"
+            >
+              <LogOut className="h-4 w-4" />
+              <span>ออกจากระบบ</span>
+            </button>
+          </form>
+        </div>
+      </section>
+
+      {isOwner ? (
+        <>
+          {/* Store & PromptPay Settings */}
+          <section className="rounded-xl border border-[var(--color-border)] bg-white p-4">
+            <div className="mb-3 flex items-center gap-2">
+              <Store className="h-4 w-4 text-[var(--color-primary)]" />
+              <h2 className="text-sm font-semibold">ข้อมูลร้าน &amp; พร้อมเพย์</h2>
+            </div>
+
+            <form onSubmit={handleSaveStore} className="space-y-3">
+              <div>
+                <label
+                  htmlFor="setting-store-name"
+                  className="mb-1 block text-xs font-medium text-[var(--color-muted-foreground)]"
+                >
+                  ชื่อร้าน
+                </label>
+                <input
+                  id="setting-store-name"
+                  type="text"
+                  required
+                  value={storeName}
+                  onChange={(e) => setStoreName(e.target.value)}
+                  className="min-h-11 w-full rounded-lg border border-[var(--color-border)] px-3 text-sm focus:border-[var(--color-primary)] focus:outline-none"
+                />
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="setting-pp-id"
+                    className="mb-1 block text-xs font-medium text-[var(--color-muted-foreground)]"
+                  >
+                    เบอร์พร้อมเพย์ / เลข 13 หลัก
+                  </label>
+                  <input
+                    id="setting-pp-id"
+                    type="tel"
+                    inputMode="numeric"
+                    value={promptpayId}
+                    onChange={(e) => setPromptpayId(e.target.value)}
+                    placeholder="เช่น 0812345678"
+                    className="min-h-11 w-full rounded-lg border border-[var(--color-border)] px-3 text-sm focus:border-[var(--color-primary)] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="setting-pp-name"
+                    className="mb-1 block text-xs font-medium text-[var(--color-muted-foreground)]"
+                  >
+                    ชื่อบัญชีรับเงิน (แสดงใต้ QR)
+                  </label>
+                  <input
+                    id="setting-pp-name"
+                    type="text"
+                    value={promptpayName}
+                    onChange={(e) => setPromptpayName(e.target.value)}
+                    placeholder="เช่น น.ส. เมย์ ใจดี"
+                    className="min-h-11 w-full rounded-lg border border-[var(--color-border)] px-3 text-sm focus:border-[var(--color-primary)] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              {promptpayId.trim() ? (
+                <div className="pt-1">
+                  <p className="mb-1.5 text-xs text-[var(--color-muted-foreground)]">
+                    ตัวอย่าง QR พร้อมเพย์:
+                  </p>
+                  <PromptPayQr
+                    promptpayId={promptpayId}
+                    accountName={promptpayName}
+                  />
+                </div>
+              ) : null}
+
+              {storeErr ? (
+                <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-[var(--color-destructive)]">
+                  {storeErr}
+                </div>
+              ) : null}
+              {storeMsg ? (
+                <div className="flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
+                  <Check className="h-4 w-4" />
+                  <span>{storeMsg}</span>
+                </div>
+              ) : null}
+
+              <button
+                type="submit"
+                disabled={isPending}
+                className="min-h-11 w-full cursor-pointer rounded-xl bg-[var(--color-primary)] text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+              >
+                {isPending ? "กำลังบันทึก..." : "บันทึกข้อมูลร้าน"}
+              </button>
+            </form>
+          </section>
+
+          {/* User Accounts Management */}
+          <section className="space-y-4 rounded-xl border border-[var(--color-border)] bg-white p-4">
+            <div className="flex items-center gap-2">
+              <Shield className="h-4 w-4 text-[var(--color-primary)]" />
+              <h2 className="text-sm font-semibold">
+                สร้างรหัสพนักงาน &amp; เจ้าของร้าน
+              </h2>
+            </div>
+
+            <form
+              onSubmit={handleCreateAccount}
+              className="space-y-3 rounded-xl border border-[var(--color-border)] bg-slate-50 p-3.5"
+            >
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="new-display-name"
+                    className="mb-1 block text-xs font-medium text-[var(--color-muted-foreground)]"
+                  >
+                    ชื่อพนักงาน / เจ้าของร้าน
+                  </label>
+                  <input
+                    id="new-display-name"
+                    type="text"
+                    required
+                    value={newDisplayName}
+                    onChange={(e) => setNewDisplayName(e.target.value)}
+                    placeholder="เช่น น้องฟ้า (พนักงาน)"
+                    className="min-h-10 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-sm focus:border-[var(--color-primary)] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="new-role"
+                    className="mb-1 block text-xs font-medium text-[var(--color-muted-foreground)]"
+                  >
+                    สิทธิ์การใช้งาน
+                  </label>
+                  <select
+                    id="new-role"
+                    value={newRole}
+                    onChange={(e) => setNewRole(e.target.value as UserRole)}
+                    className="min-h-10 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-sm focus:border-[var(--color-primary)] focus:outline-none"
+                  >
+                    <option value="staff">
+                      พนักงานขาย (ขายหน้าร้าน + เช็คของ)
+                    </option>
+                    <option value="owner">
+                      เจ้าของร้าน (เข้าถึงทุกส่วนรวมรายรับ-จ่าย)
+                    </option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="new-username"
+                    className="mb-1 block text-xs font-medium text-[var(--color-muted-foreground)]"
+                  >
+                    ชื่อผู้ใช้ล็อกอิน (ภาษาอังกฤษ)
+                  </label>
+                  <input
+                    id="new-username"
+                    type="text"
+                    autoCapitalize="none"
+                    required
+                    value={newUsername}
+                    onChange={(e) => setNewUsername(e.target.value)}
+                    placeholder="เช่น staff1"
+                    className="min-h-10 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-sm focus:border-[var(--color-primary)] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="new-password"
+                    className="mb-1 block text-xs font-medium text-[var(--color-muted-foreground)]"
+                  >
+                    รหัสผ่าน (อย่างน้อย 6 ตัว)
+                  </label>
+                  <input
+                    id="new-password"
+                    type="password"
+                    minLength={6}
+                    required
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="••••••"
+                    className="min-h-10 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-sm focus:border-[var(--color-primary)] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={isPending}
+                className="inline-flex min-h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[var(--color-accent)] px-4 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+              >
+                <UserPlus className="h-4 w-4" />
+                <span>สร้างบัญชีผู้ใช้ใหม่</span>
+              </button>
+            </form>
+
+            {acctErr ? (
+              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-[var(--color-destructive)]">
+                {acctErr}
+              </div>
+            ) : null}
+            {acctMsg ? (
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
+                {acctMsg}
+              </div>
+            ) : null}
+
+            <div className="divide-y divide-[var(--color-border)]">
+              {accounts.map((acc) => {
+                const isSelf = acc.id === profile.id;
+                return (
+                  <div key={acc.id} className="py-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="truncate text-sm font-semibold text-[var(--color-foreground)]">
+                            {acc.display_name}
+                          </span>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                              acc.role === "owner"
+                                ? "bg-slate-900 text-white"
+                                : "bg-emerald-50 text-emerald-800"
+                            }`}
+                          >
+                            {acc.role === "owner" ? "เจ้าของร้าน" : "พนักงาน"}
+                          </span>
+                          {!acc.is_active ? (
+                            <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-medium text-red-700">
+                              ระงับใช้งาน
+                            </span>
+                          ) : null}
+                        </div>
+                        <p className="font-mono text-xs text-[var(--color-muted-foreground)]">
+                          @{acc.username}
+                        </p>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setResetTargetId(
+                              resetTargetId === acc.id ? null : acc.id
+                            );
+                            setResetPasswordVal("");
+                          }}
+                          className="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-lg border border-[var(--color-border)] px-2.5 text-xs font-medium hover:bg-slate-50"
+                        >
+                          <KeyRound className="h-3.5 w-3.5" />
+                          <span>เปลี่ยนรหัส</span>
+                        </button>
+                        {!isSelf ? (
+                          <button
+                            type="button"
+                            disabled={isPending}
+                            onClick={() => handleToggleActive(acc)}
+                            className={`inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-lg px-2.5 text-xs font-medium ${
+                              acc.is_active
+                                ? "border border-red-200 text-[var(--color-destructive)] hover:bg-red-50"
+                                : "border border-emerald-200 text-emerald-800 hover:bg-emerald-50"
+                            }`}
+                          >
+                            {acc.is_active ? (
+                              <>
+                                <UserX className="h-3.5 w-3.5" />
+                                <span>ระงับ</span>
+                              </>
+                            ) : (
+                              <>
+                                <UserCheck className="h-3.5 w-3.5" />
+                                <span>เปิดใช้</span>
+                              </>
+                            )}
+                          </button>
+                        ) : null}
+                      </div>
+                    </div>
+
+                    {resetTargetId === acc.id ? (
+                      <div className="mt-2.5 flex items-center gap-2 rounded-lg bg-slate-50 p-2.5">
+                        <input
+                          type="password"
+                          minLength={6}
+                          value={resetPasswordVal}
+                          onChange={(e) => setResetPasswordVal(e.target.value)}
+                          placeholder="รหัสผ่านใหม่ (อย่างน้อย 6 ตัว)"
+                          className="min-h-9 flex-1 rounded-lg border border-[var(--color-border)] bg-white px-2.5 text-xs"
+                        />
+                        <button
+                          type="button"
+                          disabled={isPending || resetPasswordVal.length < 6}
+                          onClick={() => handleResetPassword(acc.id)}
+                          className="min-h-9 cursor-pointer rounded-lg bg-[var(--color-primary)] px-3 text-xs font-medium text-white disabled:opacity-50"
+                        >
+                          บันทึก
+                        </button>
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        </>
+      ) : null}
+    </div>
+  );
+}

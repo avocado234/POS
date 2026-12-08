@@ -1,0 +1,277 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import {
+  Search,
+  ShoppingCart,
+  Receipt,
+  Shirt,
+  PackagePlus,
+} from "lucide-react";
+import { CheckoutSheet } from "@/components/pos/CheckoutSheet";
+import { RecentSalesSheet } from "@/components/pos/RecentSalesSheet";
+import { formatBaht } from "@/lib/format";
+import type { CartItem, Product, Sale, UserRole } from "@/types/database";
+
+interface PosWorkspaceProps {
+  products: Product[];
+  todaySales: Sale[];
+  promptpayId: string | null;
+  promptpayName: string | null;
+  role: UserRole;
+}
+
+export function PosWorkspace({
+  products,
+  todaySales,
+  promptpayId,
+  promptpayName,
+  role,
+}: PosWorkspaceProps) {
+  const [query, setQuery] = useState("");
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [showCheckout, setShowCheckout] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+
+  const filteredProducts = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return products;
+    return products.filter((p) => p.name.toLowerCase().includes(q));
+  }, [products, query]);
+
+  const cartMap = useMemo(() => {
+    const map = new Map<string, CartItem>();
+    cart.forEach((item) => map.set(item.productId, item));
+    return map;
+  }, [cart]);
+
+  const totalCount = cart.reduce((sum, item) => sum + item.qty, 0);
+  const totalAmount = cart.reduce(
+    (sum, item) => sum + item.qty * item.unitPrice,
+    0
+  );
+
+  function addToCart(product: Product) {
+    if (product.stock_qty <= 0) return;
+    setCart((prev) => {
+      const existing = prev.find((i) => i.productId === product.id);
+      if (existing) {
+        if (existing.qty >= product.stock_qty) return prev;
+        return prev.map((i) =>
+          i.productId === product.id ? { ...i, qty: i.qty + 1 } : i
+        );
+      }
+      return [
+        ...prev,
+        {
+          productId: product.id,
+          name: product.name,
+          unitPrice: Number(product.default_price),
+          qty: 1,
+          maxStock: product.stock_qty,
+          colorTag: product.color_tag,
+        },
+      ];
+    });
+  }
+
+  function updateQty(productId: string, qty: number) {
+    if (qty <= 0) {
+      setCart((prev) => prev.filter((i) => i.productId !== productId));
+      return;
+    }
+    setCart((prev) =>
+      prev.map((i) => (i.productId === productId ? { ...i, qty } : i))
+    );
+  }
+
+  function updatePrice(productId: string, price: number) {
+    setCart((prev) =>
+      prev.map((i) =>
+        i.productId === productId ? { ...i, unitPrice: price } : i
+      )
+    );
+  }
+
+  function removeItem(productId: string) {
+    setCart((prev) => prev.filter((i) => i.productId !== productId));
+  }
+
+  return (
+    <div className="space-y-4 pb-16">
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <h1 className="text-lg font-bold text-[var(--color-foreground)]">
+            ขายหน้าร้าน (POS)
+          </h1>
+          <p className="text-xs text-[var(--color-muted-foreground)]">
+            แตะที่รายการเสื้อผ้าเพื่อเพิ่มลงบิล
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowHistory(true)}
+          className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-white px-3 text-xs font-medium text-[var(--color-foreground)] hover:bg-slate-50"
+        >
+          <Receipt className="h-4 w-4 text-[var(--color-primary)]" />
+          <span>บิลวันนี้ ({todaySales.length})</span>
+        </button>
+      </div>
+
+      <div className="relative">
+        <Search
+          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-muted-foreground)]"
+          aria-hidden="true"
+        />
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="ค้นหาประเภทเสื้อผ้า เช่น เสื้อยืด, เสื้อคอปก..."
+          className="min-h-11 w-full rounded-xl border border-[var(--color-border)] bg-white pl-10 pr-3 text-sm focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/15"
+        />
+      </div>
+
+      {products.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-[var(--color-border)] bg-white p-8 text-center">
+          <PackagePlus className="mx-auto mb-2 h-8 w-8 text-slate-400" />
+          <p className="text-sm font-medium text-[var(--color-foreground)]">
+            ยังไม่มีรายการสินค้าในร้าน
+          </p>
+          <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
+            เพิ่มรายการเสื้อผ้าและจำนวนสต็อกได้ที่หน้าเช็คของ
+          </p>
+          <Link
+            href="/inventory"
+            className="mt-4 inline-flex min-h-10 items-center justify-center rounded-xl bg-[var(--color-primary)] px-4 text-sm font-medium text-white hover:bg-slate-800"
+          >
+            ไปหน้าเช็คของ / เพิ่มสินค้า
+          </Link>
+        </div>
+      ) : filteredProducts.length === 0 ? (
+        <p className="py-10 text-center text-sm text-[var(--color-muted-foreground)]">
+          ไม่พบสินค้าที่ตรงกับคำค้นหา &ldquo;{query}&rdquo;
+        </p>
+      ) : (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {filteredProducts.map((product) => {
+            const inCart = cartMap.get(product.id);
+            const outOfStock = product.stock_qty <= 0;
+            const lowStock =
+              !outOfStock && product.stock_qty <= product.low_stock_threshold;
+
+            return (
+              <button
+                key={product.id}
+                type="button"
+                disabled={outOfStock}
+                onClick={() => addToCart(product)}
+                className={`relative flex flex-col overflow-hidden rounded-xl border bg-white text-left transition-colors ${
+                  inCart
+                    ? "border-[var(--color-primary)] ring-2 ring-[var(--color-primary)]/20"
+                    : "border-[var(--color-border)] hover:border-slate-300"
+                } ${
+                  outOfStock
+                    ? "cursor-not-allowed opacity-55"
+                    : "cursor-pointer active:bg-slate-50"
+                }`}
+              >
+                {inCart ? (
+                  <span className="tabular-nums absolute right-2 top-2 z-10 flex h-6 min-w-6 items-center justify-center rounded-full bg-[var(--color-primary)] px-1.5 text-xs font-bold text-white">
+                    {inCart.qty}
+                  </span>
+                ) : null}
+
+                <div className="relative flex h-28 w-full items-center justify-center bg-slate-100">
+                  {product.image_url ? (
+                    <img
+                      src={product.image_url}
+                      alt={product.name}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div
+                      className="flex h-12 w-12 items-center justify-center rounded-xl text-white"
+                      style={{ backgroundColor: product.color_tag || "#334155" }}
+                    >
+                      <Shirt className="h-6 w-6" aria-hidden="true" />
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-1 flex-col justify-between p-3">
+                  <p className="line-clamp-2 text-sm font-medium text-[var(--color-foreground)]">
+                    {product.name}
+                  </p>
+                  <div className="mt-2 flex items-center justify-between gap-1">
+                    <span className="tabular-nums text-sm font-bold text-[var(--color-primary)]">
+                      {formatBaht(Number(product.default_price))}
+                    </span>
+                    <span
+                      className={`tabular-nums rounded-md px-1.5 py-0.5 text-[11px] font-medium ${
+                        outOfStock
+                          ? "bg-red-50 text-[var(--color-destructive)]"
+                          : lowStock
+                            ? "bg-amber-50 text-amber-800"
+                            : "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {outOfStock ? "หมด" : `เหลือ ${product.stock_qty}`}
+                    </span>
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {totalCount > 0 ? (
+        <div className="fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-20 mx-auto max-w-4xl px-4">
+          <button
+            type="button"
+            onClick={() => setShowCheckout(true)}
+            className="flex min-h-13 w-full cursor-pointer items-center justify-between rounded-2xl bg-[var(--color-accent)] px-4 text-white shadow-sm transition-colors hover:bg-emerald-700"
+          >
+            <div className="flex items-center gap-2.5">
+              <ShoppingCart className="h-5 w-5" />
+              <span className="tabular-nums text-sm font-semibold">
+                {totalCount} รายการ
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="tabular-nums text-base font-bold">
+                {formatBaht(totalAmount, true)}
+              </span>
+              <span className="rounded-lg bg-white/20 px-2.5 py-1 text-xs font-semibold">
+                คิดเงิน
+              </span>
+            </div>
+          </button>
+        </div>
+      ) : null}
+
+      {showCheckout ? (
+        <CheckoutSheet
+          items={cart}
+          promptpayId={promptpayId}
+          promptpayName={promptpayName}
+          onUpdateQty={updateQty}
+          onUpdatePrice={updatePrice}
+          onRemoveItem={removeItem}
+          onClose={() => setShowCheckout(false)}
+          onSuccess={() => setCart([])}
+        />
+      ) : null}
+
+      {showHistory ? (
+        <RecentSalesSheet
+          sales={todaySales}
+          role={role}
+          onClose={() => setShowHistory(false)}
+        />
+      ) : null}
+    </div>
+  );
+}

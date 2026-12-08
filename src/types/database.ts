@@ -1,0 +1,100 @@
+export type UserRole = "owner" | "staff";
+export type PaymentMethod = "cash" | "transfer";
+export type SaleStatus = "completed" | "voided";
+export type MovementType = "stock_in" | "sale" | "audit_adjust" | "void_return";
+export type TransactionType = "income" | "expense";
+
+export interface Profile {
+  id: string;
+  username: string;
+  display_name: string;
+  role: UserRole;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface StoreSettings {
+  id: number;
+  store_name: string;
+  promptpay_id: string | null;
+  promptpay_name: string | null;
+  updated_at: string;
+}
+
+export interface Product {
+  id: string;
+  name: string;
+  default_price: number;
+  stock_qty: number;
+  low_stock_threshold: number;
+  image_url: string | null;
+  color_tag: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SaleItem {
+  id: string;
+  sale_id: string;
+  product_id: string;
+  product_name: string;
+  qty: number;
+  unit_price: number;
+  line_total: number;
+}
+
+export interface Sale {
+  id: string;
+  receipt_no: string;
+  subtotal: number;
+  discount: number;
+  total: number;
+  payment_method: PaymentMethod;
+  cash_received: number | null;
+  change_amount: number | null;
+  status: SaleStatus;
+  note: string | null;
+  sold_by: string;
+  voided_by: string | null;
+  voided_at: string | null;
+  created_at: string;
+  sale_items?: SaleItem[];
+}
+
+export interface StockMovement {
+  id: string;
+  product_id: string;
+  type: MovementType;
+  qty_change: number;
+  qty_before: number;
+  qty_after: number;
+  note: string | null;
+  reference_sale_id: string | null;
+  created_by: string;
+  created_at: string;
+}
+
+export interface Transaction {
+  id: string;
+  type: TransactionType;
+  category: string;
+  amount: number;
+  payment_method: PaymentMethod;
+  occurred_at: string;
+  note: string | null;
+  reference_sale_id: string | null;
+  reference_movement_id: string | null;
+  is_auto: boolean;
+  created_by: string;
+  created_at: string;
+}
+
+export interface CartItem {
+  productId: string;
+  name: string;
+  unitPrice: number;
+  qty: number;
+  maxStock: number;
+  colorTag: string;
+}
