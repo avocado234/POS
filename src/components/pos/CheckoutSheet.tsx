@@ -19,6 +19,7 @@ interface CheckoutSheetProps {
   items: CartItem[];
   promptpayId: string | null;
   promptpayName: string | null;
+  bankQrUrl: string | null;
   onUpdateQty: (productId: string, qty: number) => void;
   onUpdatePrice: (productId: string, price: number) => void;
   onRemoveItem: (productId: string) => void;
@@ -30,6 +31,7 @@ export function CheckoutSheet({
   items,
   promptpayId,
   promptpayName,
+  bankQrUrl,
   onUpdateQty,
   onUpdatePrice,
   onRemoveItem,
@@ -38,6 +40,9 @@ export function CheckoutSheet({
 }: CheckoutSheetProps) {
   const [discountStr, setDiscountStr] = useState("0");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
+  const [qrMode, setQrMode] = useState<"promptpay" | "bank">(
+    !promptpayId && bankQrUrl ? "bank" : "promptpay"
+  );
   const [cashReceivedStr, setCashReceivedStr] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -98,12 +103,12 @@ export function CheckoutSheet({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 sm:items-center sm:p-4"
+      className="animate-fade-in fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="สรุปบิลและชำระเงิน"
     >
-      <div className="flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-2xl bg-[var(--color-card)] sm:rounded-2xl">
+      <div className="animate-sheet-up flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-2xl bg-[var(--color-card)] sm:rounded-2xl">
         <div className="flex items-center justify-between border-b border-[var(--color-border)] px-4 py-3.5">
           <h2 className="text-base font-semibold text-[var(--color-foreground)]">
             {receipt ? "บันทึกการขายสำเร็จ" : "สรุปบิลและรับชำระเงิน"}
@@ -337,11 +342,56 @@ export function CheckoutSheet({
                 </div>
               </div>
             ) : (
-              <PromptPayQr
-                promptpayId={promptpayId}
-                accountName={promptpayName}
-                amount={total}
-              />
+              <div className="space-y-3">
+                {bankQrUrl ? (
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setQrMode("promptpay")}
+                      className={`min-h-9 cursor-pointer rounded-lg border text-xs font-medium transition-colors ${
+                        qrMode === "promptpay"
+                          ? "border-[var(--color-primary)] bg-slate-900 text-white"
+                          : "border-[var(--color-border)] bg-white text-[var(--color-foreground)]"
+                      }`}
+                    >
+                      พร้อมเพย์ (ฝังยอด)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setQrMode("bank")}
+                      className={`min-h-9 cursor-pointer rounded-lg border text-xs font-medium transition-colors ${
+                        qrMode === "bank"
+                          ? "border-[var(--color-primary)] bg-slate-900 text-white"
+                          : "border-[var(--color-border)] bg-white text-[var(--color-foreground)]"
+                      }`}
+                    >
+                      QR ธนาคารร้าน
+                    </button>
+                  </div>
+                ) : null}
+
+                {qrMode === "bank" && bankQrUrl ? (
+                  <div className="flex flex-col items-center rounded-xl border border-[var(--color-border)] bg-white p-4">
+                    <span className="mb-2 rounded-md bg-slate-800 px-3 py-1 text-xs font-semibold text-white">
+                      QR บัญชีธนาคารร้าน
+                    </span>
+                    <img
+                      src={bankQrUrl}
+                      alt="QR ธนาคารสำหรับรับโอนเงิน"
+                      className="max-h-56 w-auto rounded-lg object-contain"
+                    />
+                    <p className="tabular-nums mt-2 text-lg font-bold text-[var(--color-foreground)]">
+                      ยอดโอน {formatBaht(total, true)}
+                    </p>
+                  </div>
+                ) : (
+                  <PromptPayQr
+                    promptpayId={promptpayId}
+                    accountName={promptpayName}
+                    amount={total}
+                  />
+                )}
+              </div>
             )}
 
             <div>

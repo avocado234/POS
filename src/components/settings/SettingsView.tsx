@@ -10,26 +10,39 @@ import {
   Shield,
   UserCheck,
   UserX,
+  Upload,
+  MessageSquareText,
+  Send,
 } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
 import { PromptPayQr } from "@/components/PromptPayQr";
 import {
   createUserAccountAction,
   resetUserPasswordAction,
   signOutAction,
+  testLineMessageAction,
   toggleUserActiveAction,
+  updateLineSettingsAction,
   updateStoreSettingsAction,
 } from "@/app/(app)/settings/actions";
-import type { Profile, StoreSettings, UserRole } from "@/types/database";
+import type {
+  Profile,
+  StoreIntegrations,
+  StoreSettings,
+  UserRole,
+} from "@/types/database";
 
 interface SettingsViewProps {
   profile: Profile;
   storeSettings: StoreSettings | null;
+  storeIntegrations: StoreIntegrations | null;
   accounts: Profile[];
 }
 
 export function SettingsView({
   profile,
   storeSettings,
+  storeIntegrations,
   accounts,
 }: SettingsViewProps) {
   const isOwner = profile.role === "owner";
@@ -44,8 +57,22 @@ export function SettingsView({
   const [promptpayName, setPromptpayName] = useState(
     storeSettings?.promptpay_name ?? ""
   );
+  const [bankQrUrl, setBankQrUrl] = useState<string | null>(
+    storeSettings?.bank_qr_url ?? null
+  );
+  const [uploadingQr, setUploadingQr] = useState(false);
   const [storeMsg, setStoreMsg] = useState<string | null>(null);
   const [storeErr, setStoreErr] = useState<string | null>(null);
+
+  // LINE Messaging API state
+  const [lineToken, setLineToken] = useState(
+    storeIntegrations?.line_channel_token ?? ""
+  );
+  const [lineTargetId, setLineTargetId] = useState(
+    storeIntegrations?.line_target_id ?? ""
+  );
+  const [lineMsg, setLineMsg] = useState<string | null>(null);
+  const [lineErr, setLineErr] = useState<string | null>(null);
 
   // Create account state
   const [newUsername, setNewUsername] = useState("");
@@ -61,6 +88,40 @@ export function SettingsView({
 
   const [isPending, startTransition] = useTransition();
 
+  async function handleBankQrUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setStoreErr("รูป QR ต้องมีขนาดไม่เกิน 5MB");
+      return;
+    }
+
+    setStoreErr(null);
+    setUploadingQr(true);
+    try {
+      const supabase = createClient();
+      const ext = file.name.split(".").pop()?.toLowerCase() || "png";
+      const filePath = `store/bank-qr-${Date.now()}.${ext}`;
+      const { error: uploadError } = await supabase.storage
+        .from("product-images")
+        .upload(filePath, file, { upsert: true });
+
+      if (uploadError) {
+        setStoreErr(`อัปโหลดรูป QR ไม่สำเร็จ: ${uploadError.message}`);
+        return;
+      }
+
+      const {
+        data: { publicUrl },
+      } = supabase.storage.from("product-images").getPublicUrl(filePath);
+      setBankQrUrl(publicUrl);
+    } catch {
+      setStoreErr("เกิดข้อผิดพลาดระหว่างอัปโหลดรูป QR");
+    } finally {
+      setUploadingQr(false);
+    }
+  }
+
   function handleSaveStore(e: React.FormEvent) {
     e.preventDefault();
     setStoreMsg(null);
@@ -71,12 +132,45 @@ export function SettingsView({
         storeName,
         promptpayId,
         promptpayName,
+        bankQrUrl,
       });
       if (!res.ok) {
         setStoreErr(res.error ?? "บันทึกข้อมูลร้านไม่สำเร็จ");
         return;
       }
-      setStoreMsg("บันทึกข้อมูลร้านและพร้อมเพย์แล้ว");
+      setStoreMsg("บันทึกข้อมูลร้านและช่องทางรับเงินแล้ว");
+    });
+  }
+
+  function handleSaveLine(e: React.FormEvent) {
+    e.preventDefault();
+    setLineMsg(null);
+    setLineErr(null);
+
+    startTransition(async () => {
+      const res = await updateLineSettingsAction({
+        lineChannelToken: lineToken,
+        lineTargetId,
+      });
+      if (!res.ok) {
+        setLineErr(res.error ?? "บันทึกการตั้งค่า LINE ไม่สำเร็จ");
+        return;
+      }
+      setLineMsg("บันทึกการตั้งค่า LINE เรียบร้อยแล้ว");
+    });
+  }
+
+  function handleTestLine() {
+    setLineMsg(null);
+    setLineErr(null);
+
+    startTransition(async () => {
+      const res = await testLineMessageAction(lineToken, lineTargetId);
+      if (!res.ok) {
+        setLineErr(res.error ?? "ทดสอบส่ง LINE ไม่สำเร็จ");
+        return;
+      }
+      setLineMsg("ส่งข้อความทดสอบเข้า LINE สำเร็จแล้ว!");
     });
   }
 
@@ -129,13 +223,13 @@ export function SettingsView({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="animate-fade-in space-y-5">
       <div>
         <h1 className="text-lg font-bold text-[var(--color-foreground)]">
           {isOwner ? "ตั้งค่าร้าน & บัญชีผู้ใช้" : "ข้อมูลบัญชีผู้ใช้"}
         </h1>
         <p className="text-xs text-[var(--color-muted-foreground)]">
-          จัดการบัญชีที่กำลังใช้งาน{isOwner ? " และสร้างรหัสสำหรับพนักงาน" : ""}
+          จัดการบัญชีที่กำลังใช้งาน{isOwner ? " และตั้งค่าช่องทางรับเงิน/LINE" : ""}
         </p>
       </div>
 
@@ -154,7 +248,7 @@ export function SettingsView({
           <form action={signOutAction}>
             <button
               type="submit"
-              className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3.5 text-xs font-semibold text-[var(--color-destructive)] hover:bg-red-100"
+              className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3.5 text-xs font-semibold text-[var(--color-destructive)] transition-colors hover:bg-red-100"
             >
               <LogOut className="h-4 w-4" />
               <span>ออกจากระบบ</span>
@@ -165,11 +259,13 @@ export function SettingsView({
 
       {isOwner ? (
         <>
-          {/* Store & PromptPay Settings */}
+          {/* Store, PromptPay & Bank QR Settings */}
           <section className="rounded-xl border border-[var(--color-border)] bg-white p-4">
             <div className="mb-3 flex items-center gap-2">
               <Store className="h-4 w-4 text-[var(--color-primary)]" />
-              <h2 className="text-sm font-semibold">ข้อมูลร้าน &amp; พร้อมเพย์</h2>
+              <h2 className="text-sm font-semibold">
+                ข้อมูลร้าน พร้อมเพย์ &amp; QR ธนาคาร
+              </h2>
             </div>
 
             <form onSubmit={handleSaveStore} className="space-y-3">
@@ -226,6 +322,43 @@ export function SettingsView({
                 </div>
               </div>
 
+              <div className="rounded-xl border border-[var(--color-border)] bg-slate-50 p-3">
+                <span className="mb-1.5 block text-xs font-medium text-[var(--color-foreground)]">
+                  รูป QR ธนาคารของร้าน (ทางเลือกเสริมนอกจากพร้อมเพย์)
+                </span>
+                <div className="flex flex-wrap items-center gap-3">
+                  {bankQrUrl ? (
+                    <img
+                      src={bankQrUrl}
+                      alt="ตัวอย่างรูป QR ธนาคาร"
+                      className="h-20 w-20 rounded-lg border border-[var(--color-border)] bg-white object-contain"
+                    />
+                  ) : null}
+                  <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-[var(--color-border)] bg-white px-3 text-xs font-medium hover:bg-slate-100">
+                    <Upload className="h-4 w-4" />
+                    <span>
+                      {uploadingQr ? "กำลังอัปโหลด..." : "อัปโหลดรูป QR ธนาคาร"}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleBankQrUpload}
+                      disabled={uploadingQr}
+                      className="sr-only"
+                    />
+                  </label>
+                  {bankQrUrl ? (
+                    <button
+                      type="button"
+                      onClick={() => setBankQrUrl(null)}
+                      className="cursor-pointer text-xs text-[var(--color-destructive)] hover:underline"
+                    >
+                      ลบรูป QR
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+
               {promptpayId.trim() ? (
                 <div className="pt-1">
                   <p className="mb-1.5 text-xs text-[var(--color-muted-foreground)]">
@@ -252,11 +385,91 @@ export function SettingsView({
 
               <button
                 type="submit"
-                disabled={isPending}
-                className="min-h-11 w-full cursor-pointer rounded-xl bg-[var(--color-primary)] text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+                disabled={isPending || uploadingQr}
+                className="min-h-11 w-full cursor-pointer rounded-xl bg-[var(--color-primary)] text-sm font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-60"
               >
                 {isPending ? "กำลังบันทึก..." : "บันทึกข้อมูลร้าน"}
               </button>
+            </form>
+          </section>
+
+          {/* LINE Daily Summary Integration */}
+          <section className="rounded-xl border border-[var(--color-border)] bg-white p-4">
+            <div className="mb-2 flex items-center gap-2">
+              <MessageSquareText className="h-4 w-4 text-emerald-700" />
+              <h2 className="text-sm font-semibold">
+                แจ้งเตือนสรุปยอดขายประจำวันเข้า LINE
+              </h2>
+            </div>
+            <p className="mb-3 text-xs text-[var(--color-muted-foreground)]">
+              ใช้ LINE Messaging API (ฟรี) เพื่อส่งสรุปยอดขาย + รายการเสื้อผ้าที่ขายได้ในแต่ละวันเข้าแชทหรือกลุ่ม LINE ของเจ้าของร้าน
+            </p>
+
+            <form onSubmit={handleSaveLine} className="space-y-3">
+              <div>
+                <label
+                  htmlFor="line-token"
+                  className="mb-1 block text-xs font-medium text-[var(--color-muted-foreground)]"
+                >
+                  Channel Access Token (Long-lived)
+                </label>
+                <input
+                  id="line-token"
+                  type="password"
+                  value={lineToken}
+                  onChange={(e) => setLineToken(e.target.value)}
+                  placeholder="วาง Channel Access Token จาก LINE Developers"
+                  className="min-h-10 w-full rounded-lg border border-[var(--color-border)] px-3 text-xs focus:border-[var(--color-primary)] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="line-target"
+                  className="mb-1 block text-xs font-medium text-[var(--color-muted-foreground)]"
+                >
+                  User ID หรือ Group ID ปลายทาง
+                </label>
+                <input
+                  id="line-target"
+                  type="text"
+                  value={lineTargetId}
+                  onChange={(e) => setLineTargetId(e.target.value)}
+                  placeholder="เช่น Uxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+                  className="min-h-10 w-full rounded-lg border border-[var(--color-border)] px-3 text-xs focus:border-[var(--color-primary)] focus:outline-none"
+                />
+              </div>
+
+              {lineErr ? (
+                <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-[var(--color-destructive)]">
+                  {lineErr}
+                </div>
+              ) : null}
+              {lineMsg ? (
+                <div className="flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
+                  <Check className="h-4 w-4" />
+                  <span>{lineMsg}</span>
+                </div>
+              ) : null}
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="submit"
+                  disabled={isPending}
+                  className="min-h-10 cursor-pointer rounded-xl bg-[var(--color-primary)] text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+                >
+                  บันทึกค่า LINE
+                </button>
+                <button
+                  type="button"
+                  disabled={isPending || !lineToken || !lineTargetId}
+                  onClick={handleTestLine}
+                  className="inline-flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  <span>ทดสอบส่งเข้า LINE</span>
+                </button>
+              </div>
             </form>
           </section>
 

@@ -1,5 +1,6 @@
 import { requireRole } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
+import { calculateGrossProfit } from "@/lib/daily-summary";
 import {
   getBangkokDateStr,
   getBangkokMonthStartStr,
@@ -7,7 +8,12 @@ import {
   toBangkokDayRange,
 } from "@/lib/format";
 import { ReportsDashboard } from "@/components/reports/ReportsDashboard";
-import type { SaleItem, Transaction } from "@/types/database";
+import type {
+  DailyClosing,
+  Sale,
+  SaleItem,
+  Transaction,
+} from "@/types/database";
 
 export const dynamic = "force-dynamic";
 
@@ -44,9 +50,21 @@ export default async function ReportsPage({
         : today;
 
   const { startIso, endIso } = toBangkokDayRange(startDate, endDate);
+  const { startIso: todayStartIso, endIso: todayEndIso } = toBangkokDayRange(
+    today,
+    today
+  );
   const supabase = await createClient();
 
-  const [{ data: transactions }, { data: sales }] = await Promise.all([
+  const [
+    { data: transactions },
+    { data: sales },
+    { data: todaySalesData },
+    { data: todayTxData },
+    { data: closingsData },
+    { data: settingsData },
+    { data: integrationsData },
+  ] = await Promise.all([
     supabase
       .from("transactions")
       .select("*")
@@ -59,6 +77,28 @@ export default async function ReportsPage({
       .eq("status", "completed")
       .gte("created_at", startIso)
       .lte("created_at", endIso),
+    supabase
+      .from("sales")
+      .select("*, sale_items(*)")
+      .eq("status", "completed")
+      .gte("created_at", todayStartIso)
+      .lte("created_at", todayEndIso),
+    supabase
+      .from("transactions")
+      .select("*")
+      .gte("occurred_at", todayStartIso)
+      .lte("occurred_at", todayEndIso),
+    supabase
+      .from("daily_closings")
+      .select("*")
+      .order("closing_date", { ascending: false })
+      .limit(7),
+    supabase.from("store_settings").select("store_name").eq("id", 1).maybeSingle(),
+    supabase
+      .from("store_integrations")
+      .select("line_channel_token, line_target_id")
+      .eq("id", 1)
+      .maybeSingle(),
   ]);
 
   const saleItems: SaleItem[] = [];
@@ -66,6 +106,41 @@ export default async function ReportsPage({
     const items = (sale as { sale_items?: SaleItem[] }).sale_items ?? [];
     saleItems.push(...items);
   }
+
+  // Today summary for End-of-Day Close & LINE Daily Summary
+  const todaySales = (todaySalesData ?? []) as Sale[];
+  const todayTxs = (todayTxData ?? []) as Transaction[];
+  let todayCashSales = 0;
+  let todayTransferSales = 0;
+  const todaySaleItems: SaleItem[] = [];
+
+  for (const s of todaySales) {
+    const total = Number(s.total);
+    if (s.payment_method === "cash") todayCashSales += total;
+    else todayTransferSales += total;
+    if (s.sale_items) todaySaleItems.push(...s.sale_items);
+  }
+
+  let todayIncome = 0;
+  let todayCashExpenses = 0;
+  let todayTotalExpenses = 0;
+  for (const tx of todayTxs) {
+    const amt = Number(tx.amount);
+    if (tx.type === "income") {
+      todayIncome += amt;
+    } else {
+      todayTotalExpenses += amt;
+      if (tx.payment_method === "cash") todayCashExpenses += amt;
+    }
+  }
+
+  const todayProfit = calculateGrossProfit(todaySaleItems);
+  const recentClosings = (closingsData ?? []) as DailyClosing[];
+  const existingClosing =
+    recentClosings.find((c) => c.closing_date === today) ?? null;
+  const lineConfigured = Boolean(
+    integrationsData?.line_channel_token && integrationsData?.line_target_id
+  );
 
   return (
     <ReportsDashboard
@@ -75,6 +150,25 @@ export default async function ReportsPage({
       period={period}
       startDate={startDate}
       endDate={endDate}
+      dailyCloseProps={{
+        todayDate: today,
+        storeName: settingsData?.store_name ?? "ร้านเสื้อผ้าของฉัน",
+        todaySalesCount: todaySales.length,
+        todayCashSales,
+        todayTransferSales,
+        todayCashExpenses,
+        todayTotalExpenses,
+        todayNetCashflow: todayIncome - todayTotalExpenses,
+        todayGrossProfit: todayProfit.grossProfit,
+        todayItemsSold: todayProfit.byProduct.map((p) => ({
+          name: p.name,
+          qty: p.qty,
+          revenue: p.revenue,
+        })),
+        existingClosing,
+        recentClosings,
+        lineConfigured,
+      }}
     />
   );
 }

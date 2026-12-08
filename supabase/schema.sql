@@ -30,6 +30,7 @@ create table if not exists public.store_settings (
   store_name text not null default 'ร้านเสื้อผ้าของฉัน',
   promptpay_id text,
   promptpay_name text,
+  bank_qr_url text,
   updated_at timestamptz not null default now()
 );
 
@@ -41,6 +42,7 @@ create table if not exists public.products (
   id uuid primary key default gen_random_uuid(),
   name text not null,
   default_price numeric(12,2) not null check (default_price >= 0),
+  cost_price numeric(12,2) not null default 0 check (cost_price >= 0),
   stock_qty integer not null default 0 check (stock_qty >= 0),
   low_stock_threshold integer not null default 5 check (low_stock_threshold >= 0),
   image_url text,
@@ -74,6 +76,7 @@ create table if not exists public.sale_items (
   product_name text not null,
   qty integer not null check (qty > 0),
   unit_price numeric(12,2) not null check (unit_price >= 0),
+  unit_cost numeric(12,2) not null default 0 check (unit_cost >= 0),
   line_total numeric(12,2) not null check (line_total >= 0)
 );
 
@@ -106,6 +109,70 @@ create table if not exists public.transactions (
 );
 
 create sequence if not exists public.receipt_seq start 1;
+
+create table if not exists public.store_integrations (
+  id smallint primary key default 1 check (id = 1),
+  line_channel_token text,
+  line_target_id text,
+  updated_at timestamptz not null default now()
+);
+
+insert into public.store_integrations (id)
+values (1)
+on conflict (id) do nothing;
+
+create table if not exists public.daily_closings (
+  id uuid primary key default gen_random_uuid(),
+  closing_date date not null unique,
+  opening_cash numeric(12,2) not null default 0,
+  cash_sales numeric(12,2) not null default 0,
+  transfer_sales numeric(12,2) not null default 0,
+  cash_expenses numeric(12,2) not null default 0,
+  expected_cash numeric(12,2) not null default 0,
+  actual_cash numeric(12,2) not null default 0,
+  cash_diff numeric(12,2) not null default 0,
+  note text,
+  line_sent boolean not null default false,
+  closed_by uuid not null references public.profiles(id),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_daily_closings_date on public.daily_closings (closing_date desc);
+
+alter table public.store_integrations enable row level security;
+alter table public.daily_closings enable row level security;
+
+drop policy if exists store_integrations_select_owner on public.store_integrations;
+create policy store_integrations_select_owner on public.store_integrations
+  for select to authenticated
+  using ((select private.is_owner()));
+
+drop policy if exists store_integrations_insert_owner on public.store_integrations;
+create policy store_integrations_insert_owner on public.store_integrations
+  for insert to authenticated
+  with check ((select private.is_owner()));
+
+drop policy if exists store_integrations_update_owner on public.store_integrations;
+create policy store_integrations_update_owner on public.store_integrations
+  for update to authenticated
+  using ((select private.is_owner()))
+  with check ((select private.is_owner()));
+
+drop policy if exists daily_closings_select_owner on public.daily_closings;
+create policy daily_closings_select_owner on public.daily_closings
+  for select to authenticated
+  using ((select private.is_owner()));
+
+drop policy if exists daily_closings_insert_owner on public.daily_closings;
+create policy daily_closings_insert_owner on public.daily_closings
+  for insert to authenticated
+  with check ((select private.is_owner()));
+
+drop policy if exists daily_closings_update_owner on public.daily_closings;
+create policy daily_closings_update_owner on public.daily_closings
+  for update to authenticated
+  using ((select private.is_owner()))
+  with check ((select private.is_owner()));
 
 -- Ensure authenticated & service_role have explicit table/sequence privileges
 grant usage on schema public to authenticated, service_role;
@@ -383,17 +450,17 @@ begin
       (x->>'unit_price')::numeric(12,2) as unit_price
     from jsonb_array_elements(p_items) as x
   loop
-    select id, name, stock_qty
+    select id, name, stock_qty, cost_price
     into v_product
     from public.products
     where id = v_item.product_id;
 
     insert into public.sale_items (
-      sale_id, product_id, product_name, qty, unit_price, line_total
+      sale_id, product_id, product_name, qty, unit_price, unit_cost, line_total
     )
     values (
       v_sale_id, v_product.id, v_product.name, v_item.qty, v_item.unit_price,
-      v_item.qty * v_item.unit_price
+      coalesce(v_product.cost_price, 0), v_item.qty * v_item.unit_price
     );
 
     update public.products

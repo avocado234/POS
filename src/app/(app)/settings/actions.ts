@@ -10,6 +10,7 @@ import {
   usernameToEmail,
 } from "@/lib/auth/username";
 import { isValidPromptPayId } from "@/lib/promptpay";
+import { pushLineMessage } from "@/lib/line";
 import { hasServiceRoleKey } from "@/lib/supabase/env";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 
@@ -23,6 +24,7 @@ const storeSettingsSchema = z.object({
   storeName: z.string().trim().min(1, "กรุณากรอกชื่อร้าน").max(80),
   promptpayId: z.string().trim().max(20).optional(),
   promptpayName: z.string().trim().max(80).optional(),
+  bankQrUrl: z.string().url().nullable().optional(),
 });
 
 export async function updateStoreSettingsAction(
@@ -53,6 +55,7 @@ export async function updateStoreSettingsAction(
       store_name: parsed.data.storeName,
       promptpay_id: cleanPromptPay || null,
       promptpay_name: parsed.data.promptpayName?.trim() || null,
+      bank_qr_url: parsed.data.bankQrUrl ?? null,
       updated_at: new Date().toISOString(),
     })
     .eq("id", 1);
@@ -63,7 +66,52 @@ export async function updateStoreSettingsAction(
 
   revalidatePath("/settings");
   revalidatePath("/pos");
+  revalidatePath("/reports");
   return { ok: true };
+}
+
+const lineSettingsSchema = z.object({
+  lineChannelToken: z.string().trim().max(500),
+  lineTargetId: z.string().trim().max(120),
+});
+
+export async function updateLineSettingsAction(
+  input: z.infer<typeof lineSettingsSchema>
+): Promise<{ ok: boolean; error?: string }> {
+  await requireRole("owner");
+
+  const parsed = lineSettingsSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: "ข้อมูล LINE ไม่ถูกต้อง" };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("store_integrations").upsert({
+    id: 1,
+    line_channel_token: parsed.data.lineChannelToken || null,
+    line_target_id: parsed.data.lineTargetId || null,
+    updated_at: new Date().toISOString(),
+  });
+
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+
+  revalidatePath("/settings");
+  revalidatePath("/reports");
+  return { ok: true };
+}
+
+export async function testLineMessageAction(
+  token: string,
+  targetId: string
+): Promise<{ ok: boolean; error?: string }> {
+  await requireRole("owner");
+  return pushLineMessage(
+    token,
+    targetId,
+    "ทดสอบการเชื่อมต่อ ClothPOS สำเร็จ! ระบบพร้อมส่งสรุปยอดขายประจำวันเข้า LINE แล้ว"
+  );
 }
 
 const createAccountSchema = z.object({

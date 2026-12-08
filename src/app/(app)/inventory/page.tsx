@@ -11,12 +11,25 @@ export default async function InventoryPage() {
     createClient(),
   ]);
 
+  const productsQuery =
+    profile.role === "owner"
+      ? supabase
+          .from("products")
+          .select(
+            "id, name, default_price, cost_price, stock_qty, low_stock_threshold, image_url, color_tag, is_active, created_at, updated_at"
+          )
+          .eq("is_active", true)
+          .order("name", { ascending: true })
+      : supabase
+          .from("products")
+          .select(
+            "id, name, default_price, stock_qty, low_stock_threshold, image_url, color_tag, is_active, created_at, updated_at"
+          )
+          .eq("is_active", true)
+          .order("name", { ascending: true });
+
   const [{ data: products }, { data: movements }] = await Promise.all([
-    supabase
-      .from("products")
-      .select("*")
-      .eq("is_active", true)
-      .order("name", { ascending: true }),
+    productsQuery,
     supabase
       .from("stock_movements")
       .select("*")

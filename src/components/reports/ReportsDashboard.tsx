@@ -2,14 +2,32 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Download } from "lucide-react";
+import { Download, TrendingUp } from "lucide-react";
 import {
   CashflowBarChart,
   type DailyCashflowPoint,
 } from "@/components/reports/CashflowBarChart";
+import { DailyCloseCard } from "@/components/reports/DailyCloseCard";
+import { calculateGrossProfit } from "@/lib/daily-summary";
 import { buildCsvWithBom } from "@/lib/csv";
 import { formatBaht, formatDateTimeTH, getBangkokDateStr } from "@/lib/format";
-import type { SaleItem, Transaction } from "@/types/database";
+import type { DailyClosing, SaleItem, Transaction } from "@/types/database";
+
+interface DailyCloseProps {
+  todayDate: string;
+  storeName: string;
+  todaySalesCount: number;
+  todayCashSales: number;
+  todayTransferSales: number;
+  todayCashExpenses: number;
+  todayTotalExpenses: number;
+  todayNetCashflow: number;
+  todayGrossProfit: number;
+  todayItemsSold: Array<{ name: string; qty: number; revenue: number }>;
+  existingClosing: DailyClosing | null;
+  recentClosings: DailyClosing[];
+  lineConfigured: boolean;
+}
 
 interface ReportsDashboardProps {
   transactions: Transaction[];
@@ -18,6 +36,7 @@ interface ReportsDashboardProps {
   period: string;
   startDate: string;
   endDate: string;
+  dailyCloseProps: DailyCloseProps;
 }
 
 export function ReportsDashboard({
@@ -27,6 +46,7 @@ export function ReportsDashboard({
   period,
   startDate,
   endDate,
+  dailyCloseProps,
 }: ReportsDashboardProps) {
   const router = useRouter();
   const [customStart, setCustomStart] = useState(startDate);
@@ -84,25 +104,10 @@ export function ReportsDashboard({
     };
   }, [transactions]);
 
-  const topProducts = useMemo(() => {
-    const map = new Map<
-      string,
-      { name: string; qty: number; revenue: number }
-    >();
-    for (const item of saleItems) {
-      const existing = map.get(item.product_name) ?? {
-        name: item.product_name,
-        qty: 0,
-        revenue: 0,
-      };
-      existing.qty += item.qty;
-      existing.revenue += Number(item.line_total);
-      map.set(item.product_name, existing);
-    }
-    return Array.from(map.values())
-      .sort((a, b) => b.qty - a.qty)
-      .slice(0, 8);
-  }, [saleItems]);
+  const profitSummary = useMemo(
+    () => calculateGrossProfit(saleItems),
+    [saleItems]
+  );
 
   function selectPeriod(next: "today" | "7d" | "month" | "custom") {
     if (next === "custom") {
@@ -146,14 +151,14 @@ export function ReportsDashboard({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="animate-fade-in space-y-4">
       <div className="flex items-center justify-between gap-2">
         <div>
           <h1 className="text-lg font-bold text-[var(--color-foreground)]">
             สรุปผลประกอบการ
           </h1>
           <p className="text-xs text-[var(--color-muted-foreground)]">
-            กระแสเงินสด สินค้าขายดี และส่งออก Excel (CSV)
+            ปิดยอดเงินสด ส่ง LINE กำไรขั้นต้น และส่งออก CSV
           </p>
         </div>
         <button
@@ -167,7 +172,10 @@ export function ReportsDashboard({
         </button>
       </div>
 
-      <div className="flex flex-wrap gap-1.5">
+      {/* Daily Cash Close & LINE Summary */}
+      <DailyCloseCard {...dailyCloseProps} />
+
+      <div className="flex flex-wrap gap-1.5 pt-1">
         {(
           [
             { key: "today", label: "วันนี้" },
@@ -180,7 +188,7 @@ export function ReportsDashboard({
             key={item.key}
             type="button"
             onClick={() => selectPeriod(item.key)}
-            className={`min-h-9 cursor-pointer rounded-lg border px-3 text-xs font-medium ${
+            className={`min-h-9 cursor-pointer rounded-lg border px-3 text-xs font-medium transition-colors ${
               period === item.key
                 ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
                 : "border-[var(--color-border)] bg-white hover:bg-slate-50"
@@ -259,6 +267,42 @@ export function ReportsDashboard({
         </div>
       </div>
 
+      {/* Gross Profit Card */}
+      <section className="rounded-xl border border-[var(--color-border)] bg-white p-4">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <TrendingUp className="h-4 w-4 text-emerald-700" />
+            <h2 className="text-sm font-semibold text-[var(--color-foreground)]">
+              กำไรขั้นต้นจากการขาย (หักต้นทุนต่อตัว)
+            </h2>
+          </div>
+          <span className="tabular-nums rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
+            อัตรากำไร {profitSummary.marginPct}%
+          </span>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2 rounded-xl border border-[var(--color-border)] bg-slate-50 p-3 text-center text-xs">
+          <div>
+            <p className="text-[var(--color-muted-foreground)]">ยอดขายสินค้า</p>
+            <p className="tabular-nums mt-0.5 text-sm font-bold text-[var(--color-foreground)]">
+              {formatBaht(profitSummary.totalRevenue)}
+            </p>
+          </div>
+          <div>
+            <p className="text-[var(--color-muted-foreground)]">− ต้นทุนสินค้า</p>
+            <p className="tabular-nums mt-0.5 text-sm font-bold text-slate-700">
+              {formatBaht(profitSummary.totalCost)}
+            </p>
+          </div>
+          <div>
+            <p className="text-[var(--color-muted-foreground)]">= กำไรขั้นต้น</p>
+            <p className="tabular-nums mt-0.5 text-sm font-bold text-emerald-700">
+              {formatBaht(profitSummary.grossProfit)}
+            </p>
+          </div>
+        </div>
+      </section>
+
       <section className="rounded-xl border border-[var(--color-border)] bg-white p-4">
         <h2 className="mb-2 text-sm font-semibold text-[var(--color-foreground)]">
           แนวโน้มรายรับ - รายจ่ายรายวัน
@@ -289,7 +333,7 @@ export function ReportsDashboard({
                   </div>
                   <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
                     <div
-                      className="h-full rounded-full bg-[var(--color-primary)]"
+                      className="h-full rounded-full bg-[var(--color-primary)] transition-all duration-300"
                       style={{ width: `${cat.pct}%` }}
                     />
                   </div>
@@ -301,29 +345,34 @@ export function ReportsDashboard({
 
         <section className="rounded-xl border border-[var(--color-border)] bg-white p-4">
           <h2 className="mb-3 text-sm font-semibold text-[var(--color-foreground)]">
-            เสื้อผ้าขายดี
+            เสื้อผ้าขายดี &amp; กำไรรายรายการ
           </h2>
-          {topProducts.length === 0 ? (
+          {profitSummary.byProduct.length === 0 ? (
             <p className="py-6 text-center text-xs text-[var(--color-muted-foreground)]">
               ยังไม่มียอดขายในช่วงเวลานี้
             </p>
           ) : (
             <div className="divide-y divide-[var(--color-border)]">
-              {topProducts.map((item) => (
+              {profitSummary.byProduct.slice(0, 8).map((item) => (
                 <div
                   key={item.name}
                   className="flex items-center justify-between py-2 text-xs"
                 >
-                  <span className="truncate pr-2 font-medium text-[var(--color-foreground)]">
-                    {item.name}
-                  </span>
+                  <div className="min-w-0 pr-2">
+                    <p className="truncate font-medium text-[var(--color-foreground)]">
+                      {item.name}
+                    </p>
+                    <p className="tabular-nums text-[11px] text-[var(--color-muted-foreground)]">
+                      ขาย {item.qty} ตัว · ยอด {formatBaht(item.revenue)}
+                    </p>
+                  </div>
                   <div className="shrink-0 text-right">
-                    <span className="tabular-nums font-semibold text-[var(--color-foreground)]">
-                      {item.qty} ตัว
+                    <span className="tabular-nums font-semibold text-emerald-700">
+                      +{formatBaht(item.profit)}
                     </span>
-                    <span className="tabular-nums ml-2 text-[var(--color-muted-foreground)]">
-                      {formatBaht(item.revenue)}
-                    </span>
+                    <p className="tabular-nums text-[10px] text-[var(--color-muted-foreground)]">
+                      ต้นทุน {formatBaht(item.cost)}
+                    </p>
                   </div>
                 </div>
               ))}

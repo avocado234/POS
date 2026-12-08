@@ -19,12 +19,14 @@ export default async function PosPage() {
     await Promise.all([
       supabase
         .from("products")
-        .select("*")
+        .select(
+          "id, name, default_price, stock_qty, low_stock_threshold, image_url, color_tag, is_active, created_at, updated_at"
+        )
         .eq("is_active", true)
         .order("name", { ascending: true }),
       supabase
         .from("store_settings")
-        .select("promptpay_id, promptpay_name")
+        .select("promptpay_id, promptpay_name, bank_qr_url")
         .eq("id", 1)
         .maybeSingle(),
       supabase
@@ -42,6 +44,7 @@ export default async function PosPage() {
       todaySales={(todaySales ?? []) as Sale[]}
       promptpayId={settings?.promptpay_id ?? null}
       promptpayName={settings?.promptpay_name ?? null}
+      bankQrUrl={settings?.bank_qr_url ?? null}
       role={profile.role}
     />
   );

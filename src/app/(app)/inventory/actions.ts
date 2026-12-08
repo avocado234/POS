@@ -9,6 +9,7 @@ const productSchema = z.object({
   id: z.string().uuid().optional(),
   name: z.string().trim().min(1, "กรุณากรอกชื่อสินค้า").max(100),
   defaultPrice: z.number().min(0, "ราคาต้องไม่ติดลบ"),
+  costPrice: z.number().min(0, "ต้นทุนต้องไม่ติดลบ").optional(),
   initialStock: z.number().int().min(0).optional(),
   lowStockThreshold: z.number().int().min(0),
   colorTag: z.string().trim().min(4).max(20),
@@ -29,20 +30,35 @@ export async function upsertProductAction(
   }
 
   const supabase = await createClient();
-  const { id, name, defaultPrice, initialStock, lowStockThreshold, colorTag, imageUrl } =
-    parsed.data;
+  const {
+    id,
+    name,
+    defaultPrice,
+    costPrice,
+    initialStock,
+    lowStockThreshold,
+    colorTag,
+    imageUrl,
+  } = parsed.data;
+
+  const isOwner = profile.role === "owner";
 
   if (id) {
+    const updatePayload: Record<string, unknown> = {
+      name,
+      default_price: defaultPrice,
+      low_stock_threshold: lowStockThreshold,
+      color_tag: colorTag,
+      image_url: imageUrl ?? null,
+      updated_at: new Date().toISOString(),
+    };
+    if (isOwner && typeof costPrice === "number") {
+      updatePayload.cost_price = costPrice;
+    }
+
     const { error } = await supabase
       .from("products")
-      .update({
-        name,
-        default_price: defaultPrice,
-        low_stock_threshold: lowStockThreshold,
-        color_tag: colorTag,
-        image_url: imageUrl ?? null,
-        updated_at: new Date().toISOString(),
-      })
+      .update(updatePayload)
       .eq("id", id);
 
     if (error) {
@@ -55,6 +71,7 @@ export async function upsertProductAction(
       .insert({
         name,
         default_price: defaultPrice,
+        cost_price: isOwner && typeof costPrice === "number" ? costPrice : 0,
         stock_qty: 0,
         low_stock_threshold: lowStockThreshold,
         color_tag: colorTag,

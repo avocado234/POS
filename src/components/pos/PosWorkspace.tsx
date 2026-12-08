@@ -19,6 +19,7 @@ interface PosWorkspaceProps {
   todaySales: Sale[];
   promptpayId: string | null;
   promptpayName: string | null;
+  bankQrUrl: string | null;
   role: UserRole;
 }
 
@@ -27,6 +28,7 @@ export function PosWorkspace({
   todaySales,
   promptpayId,
   promptpayName,
+  bankQrUrl,
   role,
 }: PosWorkspaceProps) {
   const [query, setQuery] = useState("");
@@ -167,14 +169,14 @@ export function PosWorkspace({
                 type="button"
                 disabled={outOfStock}
                 onClick={() => addToCart(product)}
-                className={`relative flex flex-col overflow-hidden rounded-xl border bg-white text-left transition-colors ${
+                className={`relative flex flex-col overflow-hidden rounded-xl border bg-white text-left transition-all duration-150 ${
                   inCart
                     ? "border-[var(--color-primary)] ring-2 ring-[var(--color-primary)]/20"
                     : "border-[var(--color-border)] hover:border-slate-300"
                 } ${
                   outOfStock
                     ? "cursor-not-allowed opacity-55"
-                    : "cursor-pointer active:bg-slate-50"
+                    : "cursor-pointer active:scale-[0.98] active:bg-slate-50"
                 }`}
               >
                 {inCart ? (
@@ -228,11 +230,11 @@ export function PosWorkspace({
       )}
 
       {totalCount > 0 ? (
-        <div className="fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-20 mx-auto max-w-4xl px-4">
+        <div className="animate-pop-in fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-20 mx-auto max-w-4xl px-4">
           <button
             type="button"
             onClick={() => setShowCheckout(true)}
-            className="flex min-h-13 w-full cursor-pointer items-center justify-between rounded-2xl bg-[var(--color-accent)] px-4 text-white shadow-sm transition-colors hover:bg-emerald-700"
+            className="flex min-h-13 w-full cursor-pointer items-center justify-between rounded-2xl bg-[var(--color-accent)] px-4 text-white shadow-sm transition-all duration-150 hover:bg-emerald-700 active:scale-[0.99]"
           >
             <div className="flex items-center gap-2.5">
               <ShoppingCart className="h-5 w-5" />
@@ -257,6 +259,7 @@ export function PosWorkspace({
           items={cart}
           promptpayId={promptpayId}
           promptpayName={promptpayName}
+          bankQrUrl={bankQrUrl}
           onUpdateQty={updateQty}
           onUpdatePrice={updatePrice}
           onRemoveItem={removeItem}

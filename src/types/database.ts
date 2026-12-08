@@ -18,6 +18,14 @@ export interface StoreSettings {
   store_name: string;
   promptpay_id: string | null;
   promptpay_name: string | null;
+  bank_qr_url: string | null;
+  updated_at: string;
+}
+
+export interface StoreIntegrations {
+  id: number;
+  line_channel_token: string | null;
+  line_target_id: string | null;
   updated_at: string;
 }
 
@@ -25,6 +33,7 @@ export interface Product {
   id: string;
   name: string;
   default_price: number;
+  cost_price?: number;
   stock_qty: number;
   low_stock_threshold: number;
   image_url: string | null;
@@ -41,6 +50,7 @@ export interface SaleItem {
   product_name: string;
   qty: number;
   unit_price: number;
+  unit_cost?: number;
   line_total: number;
 }
 
@@ -87,6 +97,22 @@ export interface Transaction {
   reference_movement_id: string | null;
   is_auto: boolean;
   created_by: string;
+  created_at: string;
+}
+
+export interface DailyClosing {
+  id: string;
+  closing_date: string;
+  opening_cash: number;
+  cash_sales: number;
+  transfer_sales: number;
+  cash_expenses: number;
+  expected_cash: number;
+  actual_cash: number;
+  cash_diff: number;
+  note: string | null;
+  line_sent: boolean;
+  closed_by: string;
   created_at: string;
 }
 

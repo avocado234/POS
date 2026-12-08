@@ -36,13 +36,10 @@ test.describe("ClothPOS Mobile Auth, Setup & PWA", () => {
     ).toBeVisible();
   });
 
-  test("renders /setup form on mobile and validates PromptPay ID before submit", async ({
+  test("handles /setup cleanly on mobile (either setup form or redirect to /login when already initialized)", async ({
     page,
   }) => {
     await page.goto("/setup");
-    await expect(
-      page.getByRole("heading", { name: "ตั้งค่าร้านค้าครั้งแรก" })
-    ).toBeVisible();
 
     const hasHorizontalOverflow = await page.evaluate(
       () =>
@@ -50,6 +47,17 @@ test.describe("ClothPOS Mobile Auth, Setup & PWA", () => {
         document.documentElement.clientWidth
     );
     expect(hasHorizontalOverflow).toBe(false);
+
+    if (page.url().endsWith("/login")) {
+      await expect(
+        page.getByRole("heading", { name: "ClothPOS" })
+      ).toBeVisible();
+      return;
+    }
+
+    await expect(
+      page.getByRole("heading", { name: "ตั้งค่าร้านค้าครั้งแรก" })
+    ).toBeVisible();
 
     await page.getByLabel("ชื่อร้านเสื้อผ้า").fill("ร้านทดสอบ");
     await page

@@ -36,6 +36,11 @@ export function ProductFormModal({
   const [defaultPrice, setDefaultPrice] = useState(
     product ? String(product.default_price) : ""
   );
+  const [costPrice, setCostPrice] = useState(
+    product && typeof product.cost_price === "number"
+      ? String(product.cost_price)
+      : "0"
+  );
   const [initialStock, setInitialStock] = useState("0");
   const [lowThreshold, setLowThreshold] = useState(
     product ? String(product.low_stock_threshold) : "5"
@@ -91,6 +96,8 @@ export function ProductFormModal({
         id: product?.id,
         name: name.trim(),
         defaultPrice: Math.max(Number(defaultPrice) || 0, 0),
+        costPrice:
+          role === "owner" ? Math.max(Number(costPrice) || 0, 0) : undefined,
         initialStock: isEditing
           ? undefined
           : Math.max(Math.trunc(Number(initialStock) || 0), 0),
@@ -122,12 +129,12 @@ export function ProductFormModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 sm:items-center sm:p-4"
+      className="animate-fade-in fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={isEditing ? "แก้ไขรายการสินค้า" : "เพิ่มรายการสินค้าใหม่"}
     >
-      <div className="flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-2xl bg-[var(--color-card)] sm:rounded-2xl">
+      <div className="animate-sheet-up flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-2xl bg-[var(--color-card)] sm:rounded-2xl">
         <div className="flex items-center justify-between border-b border-[var(--color-border)] px-4 py-3.5">
           <h2 className="text-base font-semibold">
             {isEditing ? "แก้ไขรายการสินค้า" : "เพิ่มรายการสินค้าใหม่"}
@@ -186,7 +193,32 @@ export function ProductFormModal({
               />
             </div>
 
-            {!isEditing ? (
+            {role === "owner" ? (
+            <div>
+              <label
+                htmlFor="product-cost"
+                className="mb-1 block text-sm font-medium"
+              >
+                ต้นทุนต่อตัว (บาท){" "}
+                <span className="text-xs font-normal text-[var(--color-muted-foreground)]">
+                  (เห็นเฉพาะเจ้าของร้าน)
+                </span>
+              </label>
+              <input
+                id="product-cost"
+                type="number"
+                min={0}
+                step="0.01"
+                inputMode="decimal"
+                value={costPrice}
+                onChange={(e) => setCostPrice(e.target.value)}
+                placeholder="0"
+                className="tabular-nums min-h-11 w-full rounded-lg border border-[var(--color-border)] px-3 text-base focus:border-[var(--color-primary)] focus:outline-none"
+              />
+            </div>
+          ) : null}
+
+          {!isEditing ? (
               <div>
                 <label
                   htmlFor="product-stock"
@@ -226,6 +258,31 @@ export function ProductFormModal({
               </div>
             )}
           </div>
+
+          {role === "owner" ? (
+            <div>
+              <label
+                htmlFor="product-cost"
+                className="mb-1 block text-sm font-medium"
+              >
+                ต้นทุนต่อตัว (บาท){" "}
+                <span className="text-xs font-normal text-[var(--color-muted-foreground)]">
+                  (เห็นเฉพาะเจ้าของร้าน)
+                </span>
+              </label>
+              <input
+                id="product-cost"
+                type="number"
+                min={0}
+                step="0.01"
+                inputMode="decimal"
+                value={costPrice}
+                onChange={(e) => setCostPrice(e.target.value)}
+                placeholder="0"
+                className="tabular-nums min-h-11 w-full rounded-lg border border-[var(--color-border)] px-3 text-base focus:border-[var(--color-primary)] focus:outline-none"
+              />
+            </div>
+          ) : null}
 
           {!isEditing ? (
             <div>
