@@ -1,58 +1,64 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { Plus, Trash2, TrendingUp, TrendingDown, Wallet } from "lucide-react";
 import { TransactionFormModal } from "@/components/cashflow/TransactionFormModal";
 import { deleteTransactionAction } from "@/app/(app)/cashflow/actions";
+import {
+  filterItemsByBangkokDate,
+  resolvePeriodRange,
+  type ReportPeriod,
+} from "@/lib/date-filter";
 import { formatBaht, formatDateTimeTH } from "@/lib/format";
 import type { Transaction, TransactionType } from "@/types/database";
 
 interface CashflowLedgerProps {
   transactions: Transaction[];
-  period: string;
-  startDate: string;
-  endDate: string;
+  todayDate: string;
 }
 
 export function CashflowLedger({
   transactions,
-  period,
-  startDate,
-  endDate,
+  todayDate,
 }: CashflowLedgerProps) {
-  const router = useRouter();
+  const [period, setPeriod] = useState<ReportPeriod>("month");
+  const [customStart, setCustomStart] = useState(todayDate);
+  const [customEnd, setCustomEnd] = useState(todayDate);
   const [typeFilter, setTypeFilter] = useState<"all" | TransactionType>("all");
   const [showModal, setShowModal] = useState(false);
-  const [customStart, setCustomStart] = useState(startDate);
-  const [customEnd, setCustomEnd] = useState(endDate);
   const [isPending, startTransition] = useTransition();
+
+  const { startDate, endDate } = useMemo(
+    () => resolvePeriodRange(period, todayDate, customStart, customEnd),
+    [period, todayDate, customStart, customEnd]
+  );
+
+  const periodTransactions = useMemo(
+    () =>
+      filterItemsByBangkokDate(
+        transactions,
+        (tx) => tx.occurred_at,
+        startDate,
+        endDate
+      ),
+    [transactions, startDate, endDate]
+  );
 
   const summary = useMemo(() => {
     let income = 0;
     let expense = 0;
-    for (const tx of transactions) {
+    for (const tx of periodTransactions) {
       const amt = Number(tx.amount);
       if (tx.type === "income") income += amt;
       else expense += amt;
     }
     return { income, expense, net: income - expense };
-  }, [transactions]);
+  }, [periodTransactions]);
 
   const filtered = useMemo(() => {
-    if (typeFilter === "all") return transactions;
-    return transactions.filter((tx) => tx.type === typeFilter);
-  }, [transactions, typeFilter]);
-
-  function selectPeriod(next: "today" | "month" | "custom") {
-    if (next === "custom") {
-      router.push(
-        `/cashflow?period=custom&start=${customStart}&end=${customEnd}`
-      );
-      return;
-    }
-    router.push(`/cashflow?period=${next}`);
-  }
+    if (typeFilter === "all") return periodTransactions;
+    return periodTransactions.filter((tx) => tx.type === typeFilter);
+  }, [periodTransactions, typeFilter]);
 
   function handleDelete(id: string) {
     startTransition(async () => {
@@ -61,7 +67,7 @@ export function CashflowLedger({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="animate-fade-in space-y-4">
       <div className="flex items-center justify-between gap-2">
         <div>
           <h1 className="text-lg font-bold text-[var(--color-foreground)]">
@@ -74,7 +80,7 @@ export function CashflowLedger({
         <button
           type="button"
           onClick={() => setShowModal(true)}
-          className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-3.5 text-xs font-semibold text-white hover:bg-slate-800"
+          className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-slate-800"
         >
           <Plus className="h-4 w-4" />
           <span>จดเพิ่ม</span>
@@ -85,15 +91,18 @@ export function CashflowLedger({
         {(
           [
             { key: "today", label: "วันนี้" },
+            { key: "7d", label: "7 วันล่าสุด" },
             { key: "month", label: "เดือนนี้" },
+            { key: "all", label: "ทั้งหมด" },
             { key: "custom", label: "กำหนดเอง" },
           ] as const
         ).map((item) => (
           <button
             key={item.key}
             type="button"
-            onClick={() => selectPeriod(item.key)}
-            className={`min-h-9 cursor-pointer rounded-lg border px-3 text-xs font-medium ${
+            aria-pressed={period === item.key}
+            onClick={() => setPeriod(item.key)}
+            className={`min-h-9 cursor-pointer rounded-lg border px-3 text-xs font-medium transition-colors ${
               period === item.key
                 ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
                 : "border-[var(--color-border)] bg-white hover:bg-slate-50"
@@ -121,13 +130,6 @@ export function CashflowLedger({
             onChange={(e) => setCustomEnd(e.target.value)}
             className="min-h-9 rounded-lg border border-[var(--color-border)] px-2.5 text-xs"
           />
-          <button
-            type="button"
-            onClick={() => selectPeriod("custom")}
-            className="min-h-9 cursor-pointer rounded-lg bg-[var(--color-primary)] px-3 text-xs font-medium text-white"
-          >
-            ดูข้อมูล
-          </button>
         </div>
       ) : null}
 
@@ -170,7 +172,7 @@ export function CashflowLedger({
       <div className="flex gap-1.5">
         {(
           [
-            { key: "all", label: `ทั้งหมด (${transactions.length})` },
+            { key: "all", label: `ทั้งหมด (${periodTransactions.length})` },
             { key: "income", label: "เฉพาะรายรับ" },
             { key: "expense", label: "เฉพาะรายจ่าย" },
           ] as const
@@ -178,8 +180,9 @@ export function CashflowLedger({
           <button
             key={tab.key}
             type="button"
+            aria-pressed={typeFilter === tab.key}
             onClick={() => setTypeFilter(tab.key)}
-            className={`min-h-8 cursor-pointer rounded-lg border px-3 text-xs font-medium ${
+            className={`min-h-8 cursor-pointer rounded-lg border px-3 text-xs font-medium transition-colors ${
               typeFilter === tab.key
                 ? "border-[var(--color-primary)] bg-slate-900 text-white"
                 : "border-[var(--color-border)] bg-white text-[var(--color-foreground)]"

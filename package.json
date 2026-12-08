@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test src/lib/__tests__/promptpay.test.ts src/lib/__tests__/username.test.ts src/lib/__tests__/csv.test.ts src/lib/__tests__/env.test.ts src/lib/__tests__/daily-summary.test.ts",
+    "test": "tsx --test src/lib/__tests__/promptpay.test.ts src/lib/__tests__/username.test.ts src/lib/__tests__/csv.test.ts src/lib/__tests__/env.test.ts src/lib/__tests__/daily-summary.test.ts src/lib/__tests__/date-filter.test.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {

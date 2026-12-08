@@ -1,85 +1,159 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
-import { Calculator, Download } from "lucide-react";
+import { useMemo, useState, useTransition } from "react";
+import { Check, Copy, Download, Send } from "lucide-react";
 import { CashflowBarChart } from "@/components/reports/CashflowBarChart";
+import { sendTodayLineSummaryAction } from "@/app/(app)/reports/actions";
 import {
   calculateGrossProfit,
+  formatDailyLineSummary,
   summarizeCashflowPeriod,
 } from "@/lib/daily-summary";
+import {
+  filterItemsByBangkokDate,
+  resolvePeriodRange,
+  type ReportPeriod,
+} from "@/lib/date-filter";
 import { buildCsvWithBom } from "@/lib/csv";
-import { formatBaht, formatDateTimeTH } from "@/lib/format";
-import type { DailyClosing, SaleItem, Transaction } from "@/types/database";
-
-const DailyCloseCard = dynamic(() =>
-  import("@/components/reports/DailyCloseCard").then((m) => m.DailyCloseCard)
-);
-
-interface DailyCloseProps {
-  todayDate: string;
-  storeName: string;
-  todaySalesCount: number;
-  todayCashSales: number;
-  todayTransferSales: number;
-  todayCashExpenses: number;
-  todayTotalExpenses: number;
-  todayNetCashflow: number;
-  todayGrossProfit: number;
-  todayItemsSold: Array<{ name: string; qty: number; revenue: number }>;
-  existingClosing: DailyClosing | null;
-  recentClosings: DailyClosing[];
-  lineConfigured: boolean;
-}
+import { formatBaht, formatDateTH, formatDateTimeTH } from "@/lib/format";
+import type { Sale, SaleItem, Transaction } from "@/types/database";
 
 interface ReportsDashboardProps {
   transactions: Transaction[];
-  saleItems: SaleItem[];
-  salesCount: number;
-  period: string;
-  startDate: string;
-  endDate: string;
-  dailyCloseProps: DailyCloseProps;
+  sales: Sale[];
+  todayDate: string;
+  storeName: string;
+  lineConfigured: boolean;
 }
 
 export function ReportsDashboard({
   transactions,
-  saleItems,
-  salesCount,
-  period,
-  startDate,
-  endDate,
-  dailyCloseProps,
+  sales,
+  todayDate,
+  storeName,
+  lineConfigured,
 }: ReportsDashboardProps) {
-  const router = useRouter();
-  const [customStart, setCustomStart] = useState(startDate);
-  const [customEnd, setCustomEnd] = useState(endDate);
-  const [showDailyClose, setShowDailyClose] = useState(false);
+  const [period, setPeriod] = useState<ReportPeriod>("7d");
+  const [customStart, setCustomStart] = useState(todayDate);
+  const [customEnd, setCustomEnd] = useState(todayDate);
+  const [lineStatus, setLineStatus] = useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [isPending, startTransition] = useTransition();
+
+  const { startDate, endDate } = useMemo(
+    () => resolvePeriodRange(period, todayDate, customStart, customEnd),
+    [period, todayDate, customStart, customEnd]
+  );
+
+  const filteredTransactions = useMemo(
+    () =>
+      filterItemsByBangkokDate(
+        transactions,
+        (tx) => tx.occurred_at,
+        startDate,
+        endDate
+      ),
+    [transactions, startDate, endDate]
+  );
+
+  const filteredSales = useMemo(
+    () =>
+      filterItemsByBangkokDate(sales, (s) => s.created_at, startDate, endDate),
+    [sales, startDate, endDate]
+  );
+
+  const filteredSaleItems = useMemo(() => {
+    const items: SaleItem[] = [];
+    for (const sale of filteredSales) {
+      if (sale.sale_items) items.push(...sale.sale_items);
+    }
+    return items;
+  }, [filteredSales]);
 
   const summary = useMemo(
-    () =>
-      summarizeCashflowPeriod(
-        transactions,
-        period === "all" ? undefined : startDate,
-        period === "all" ? undefined : endDate
-      ),
-    [transactions, period, startDate, endDate]
+    () => summarizeCashflowPeriod(filteredTransactions, startDate, endDate),
+    [filteredTransactions, startDate, endDate]
   );
 
   const profitSummary = useMemo(
-    () => calculateGrossProfit(saleItems),
-    [saleItems]
+    () => calculateGrossProfit(filteredSaleItems),
+    [filteredSaleItems]
   );
 
-  function selectPeriod(next: "today" | "7d" | "month" | "all" | "custom") {
-    if (next === "custom") {
-      router.push(
-        `/reports?period=custom&start=${customStart}&end=${customEnd}`
-      );
+  function handleLineAction() {
+    setLineStatus(null);
+    if (lineConfigured) {
+      startTransition(async () => {
+        const res = await sendTodayLineSummaryAction();
+        if (!res.ok) {
+          setLineStatus({
+            type: "err",
+            text: res.error ?? "ส่งสรุปเข้า LINE ไม่สำเร็จ",
+          });
+          return;
+        }
+        setLineStatus({
+          type: "ok",
+          text: "ส่งสรุปยอดขายวันนี้เข้า LINE เรียบร้อยแล้ว",
+        });
+      });
       return;
     }
-    router.push(`/reports?period=${next}`);
+
+    const todaySales = filterItemsByBangkokDate(
+      sales,
+      (s) => s.created_at,
+      todayDate,
+      todayDate
+    );
+    const todayTxs = filterItemsByBangkokDate(
+      transactions,
+      (tx) => tx.occurred_at,
+      todayDate,
+      todayDate
+    );
+
+    let cashSales = 0;
+    let transferSales = 0;
+    const todayItems: SaleItem[] = [];
+    for (const s of todaySales) {
+      if (s.payment_method === "cash") cashSales += Number(s.total);
+      else transferSales += Number(s.total);
+      if (s.sale_items) todayItems.push(...s.sale_items);
+    }
+
+    let todayIncome = 0;
+    let todayExpenses = 0;
+    for (const tx of todayTxs) {
+      if (tx.type === "income") todayIncome += Number(tx.amount);
+      else todayExpenses += Number(tx.amount);
+    }
+
+    const todayProfit = calculateGrossProfit(todayItems);
+    const text = formatDailyLineSummary({
+      storeName,
+      dateLabel: formatDateTH(`${todayDate}T12:00:00+07:00`),
+      salesCount: todaySales.length,
+      totalSales: cashSales + transferSales,
+      cashSales,
+      transferSales,
+      totalExpenses: todayExpenses,
+      netCashflow: todayIncome - todayExpenses,
+      grossProfit: todayProfit.grossProfit,
+      itemsSold: todayProfit.byProduct.map((p) => ({
+        name: p.name,
+        qty: p.qty,
+        revenue: p.revenue,
+      })),
+    });
+
+    navigator.clipboard.writeText(text).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
   }
 
   function handleExportCsv() {
@@ -93,7 +167,7 @@ export function ReportsDashboard({
       "หมายเหตุ",
     ];
 
-    const rows = transactions.map((tx) => [
+    const rows = filteredTransactions.map((tx) => [
       formatDateTimeTH(tx.occurred_at),
       tx.type === "income" ? "รายรับ" : "รายจ่าย",
       tx.category,
@@ -108,7 +182,7 @@ export function ReportsDashboard({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `the-prow-report-${startDate}-to-${endDate}.csv`;
+    link.download = `the-prow-report-${startDate ?? "all"}-to-${endDate ?? "now"}.csv`;
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -127,16 +201,31 @@ export function ReportsDashboard({
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => setShowDailyClose(true)}
-            className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-3 text-xs font-semibold text-white transition-colors hover:bg-slate-800"
+            disabled={isPending}
+            onClick={handleLineAction}
+            className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--color-accent)] px-3 text-xs font-semibold text-white transition-colors hover:bg-emerald-700 disabled:opacity-60"
           >
-            <Calculator className="h-4 w-4" />
-            <span>ปิดยอดวันนี้</span>
+            {lineConfigured ? (
+              <>
+                <Send className="h-3.5 w-3.5" />
+                <span>{isPending ? "กำลังส่ง..." : "ส่ง LINE วันนี้"}</span>
+              </>
+            ) : copied ? (
+              <>
+                <Check className="h-3.5 w-3.5" />
+                <span>คัดลอกแล้ว</span>
+              </>
+            ) : (
+              <>
+                <Copy className="h-3.5 w-3.5" />
+                <span>คัดลอกส่ง LINE</span>
+              </>
+            )}
           </button>
           <button
             type="button"
             onClick={handleExportCsv}
-            disabled={transactions.length === 0}
+            disabled={filteredTransactions.length === 0}
             className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-white px-3 text-xs font-semibold text-[var(--color-foreground)] hover:bg-slate-50 disabled:opacity-50"
           >
             <Download className="h-4 w-4 text-[var(--color-primary)]" />
@@ -144,6 +233,18 @@ export function ReportsDashboard({
           </button>
         </div>
       </div>
+
+      {lineStatus ? (
+        <div
+          className={`rounded-xl border px-3 py-2 text-xs ${
+            lineStatus.type === "ok"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+              : "border-red-200 bg-red-50 text-[var(--color-destructive)]"
+          }`}
+        >
+          {lineStatus.text}
+        </div>
+      ) : null}
 
       <div className="flex flex-wrap gap-1.5 pt-1">
         {(
@@ -158,7 +259,8 @@ export function ReportsDashboard({
           <button
             key={item.key}
             type="button"
-            onClick={() => selectPeriod(item.key)}
+            aria-pressed={period === item.key}
+            onClick={() => setPeriod(item.key)}
             className={`min-h-9 cursor-pointer rounded-lg border px-3 text-xs font-medium transition-colors ${
               period === item.key
                 ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
@@ -187,13 +289,6 @@ export function ReportsDashboard({
             onChange={(e) => setCustomEnd(e.target.value)}
             className="min-h-9 rounded-lg border border-[var(--color-border)] px-2.5 text-xs"
           />
-          <button
-            type="button"
-            onClick={() => selectPeriod("custom")}
-            className="min-h-9 cursor-pointer rounded-lg bg-[var(--color-primary)] px-3 text-xs font-medium text-white"
-          >
-            ดูรายงาน
-          </button>
         </div>
       ) : null}
 
@@ -205,7 +300,8 @@ export function ReportsDashboard({
               {formatBaht(summary.net)}
             </p>
             <p className="tabular-nums mt-1 text-[11px] text-slate-300">
-              รับ {formatBaht(summary.income)} − จ่าย {formatBaht(summary.expense)}
+              รับ {formatBaht(summary.income)} − จ่าย{" "}
+              {formatBaht(summary.expense)}
             </p>
           </div>
           <div className="border-l border-white/15 pl-4">
@@ -245,7 +341,7 @@ export function ReportsDashboard({
             บิลขายทั้งหมด
           </p>
           <p className="tabular-nums mt-1 text-base font-bold text-[var(--color-foreground)] sm:text-lg">
-            {salesCount} บิล
+            {filteredSales.length} บิล
           </p>
         </div>
       </div>
@@ -327,13 +423,6 @@ export function ReportsDashboard({
           )}
         </section>
       </div>
-
-      {showDailyClose ? (
-        <DailyCloseCard
-          {...dailyCloseProps}
-          onClose={() => setShowDailyClose(false)}
-        />
-      ) : null}
     </div>
   );
 }
