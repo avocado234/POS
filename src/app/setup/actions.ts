@@ -93,23 +93,35 @@ export async function setupOwnerAction(
 
   if (profileError) {
     await admin.auth.admin.deleteUser(userData.user.id);
-    return { error: "ไม่สามารถบันทึกโปรไฟล์เจ้าของร้านได้" };
+    return {
+      error: `ไม่สามารถบันทึกโปรไฟล์เจ้าของร้านได้: ${profileError.message}`,
+    };
   }
 
-  await admin
-    .from("store_settings")
-    .upsert({
-      id: 1,
-      store_name: parsed.data.storeName,
-      promptpay_id: promptpayRaw || null,
-      updated_at: new Date().toISOString(),
-    });
+  const { error: settingsError } = await admin.from("store_settings").upsert({
+    id: 1,
+    store_name: parsed.data.storeName,
+    promptpay_id: promptpayRaw || null,
+    updated_at: new Date().toISOString(),
+  });
+
+  if (settingsError) {
+    return {
+      error: `สร้างบัญชีสำเร็จ แต่บันทึกข้อมูลร้านไม่สำเร็จ: ${settingsError.message}`,
+    };
+  }
 
   const supabase = await createClient();
-  await supabase.auth.signInWithPassword({
+  const { error: signInError } = await supabase.auth.signInWithPassword({
     email,
     password: parsed.data.password,
   });
+
+  if (signInError) {
+    return {
+      error: `สร้างบัญชีสำเร็จแล้ว แต่เข้าสู่ระบบอัตโนมัติไม่สำเร็จ: ${signInError.message}`,
+    };
+  }
 
   redirect("/pos");
 }

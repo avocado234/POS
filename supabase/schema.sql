@@ -107,6 +107,13 @@ create table if not exists public.transactions (
 
 create sequence if not exists public.receipt_seq start 1;
 
+-- Ensure authenticated & service_role have explicit table/sequence privileges
+grant usage on schema public to authenticated, service_role;
+grant select, insert, update, delete on all tables in schema public to authenticated, service_role;
+grant usage, select on all sequences in schema public to authenticated, service_role;
+alter default privileges in schema public grant select, insert, update, delete on tables to authenticated, service_role;
+alter default privileges in schema public grant usage, select on sequences to authenticated, service_role;
+
 -- ----------------------------------------------------------------------------
 -- 3. Indexes (Foreign Keys & Frequent Filter/Sort Columns)
 -- ----------------------------------------------------------------------------

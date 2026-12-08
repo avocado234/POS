@@ -7,6 +7,8 @@ import {
   getSupabaseUrl,
 } from "./env";
 
+class NoopWebSocket {}
+
 export async function createClient() {
   const cookieStore = await cookies();
 
@@ -34,5 +36,9 @@ export function createAdminClient() {
       autoRefreshToken: false,
       persistSession: false,
     },
+    realtime:
+      typeof globalThis.WebSocket === "undefined"
+        ? { transport: NoopWebSocket as unknown as typeof WebSocket }
+        : undefined,
   });
 }
