@@ -3,14 +3,14 @@
 import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { Calculator, Download, TrendingUp } from "lucide-react";
+import { Calculator, Download } from "lucide-react";
+import { CashflowBarChart } from "@/components/reports/CashflowBarChart";
 import {
-  CashflowBarChart,
-  type DailyCashflowPoint,
-} from "@/components/reports/CashflowBarChart";
-import { calculateGrossProfit } from "@/lib/daily-summary";
+  calculateGrossProfit,
+  summarizeCashflowPeriod,
+} from "@/lib/daily-summary";
 import { buildCsvWithBom } from "@/lib/csv";
-import { formatBaht, formatDateTimeTH, getBangkokDateStr } from "@/lib/format";
+import { formatBaht, formatDateTimeTH } from "@/lib/format";
 import type { DailyClosing, SaleItem, Transaction } from "@/types/database";
 
 const DailyCloseCard = dynamic(() =>
@@ -57,64 +57,22 @@ export function ReportsDashboard({
   const [customEnd, setCustomEnd] = useState(endDate);
   const [showDailyClose, setShowDailyClose] = useState(false);
 
-  const summary = useMemo(() => {
-    let income = 0;
-    let expense = 0;
-    const expenseByCategory = new Map<string, number>();
-    const dailyMap = new Map<string, { income: number; expense: number }>();
-
-    for (const tx of transactions) {
-      const amount = Number(tx.amount);
-      const dayKey = getBangkokDateStr(new Date(tx.occurred_at));
-      const dayEntry = dailyMap.get(dayKey) ?? { income: 0, expense: 0 };
-
-      if (tx.type === "income") {
-        income += amount;
-        dayEntry.income += amount;
-      } else {
-        expense += amount;
-        dayEntry.expense += amount;
-        expenseByCategory.set(
-          tx.category,
-          (expenseByCategory.get(tx.category) ?? 0) + amount
-        );
-      }
-      dailyMap.set(dayKey, dayEntry);
-    }
-
-    const chartPoints: DailyCashflowPoint[] = Array.from(dailyMap.entries())
-      .sort(([a], [b]) => a.localeCompare(b))
-      .slice(-14)
-      .map(([date, val]) => ({
-        date,
-        label: `${date.slice(8, 10)}/${date.slice(5, 7)}`,
-        income: val.income,
-        expense: val.expense,
-      }));
-
-    const categories = Array.from(expenseByCategory.entries())
-      .sort(([, a], [, b]) => b - a)
-      .map(([category, amount]) => ({
-        category,
-        amount,
-        pct: expense > 0 ? Math.round((amount / expense) * 100) : 0,
-      }));
-
-    return {
-      income,
-      expense,
-      net: income - expense,
-      chartPoints,
-      categories,
-    };
-  }, [transactions]);
+  const summary = useMemo(
+    () =>
+      summarizeCashflowPeriod(
+        transactions,
+        period === "all" ? undefined : startDate,
+        period === "all" ? undefined : endDate
+      ),
+    [transactions, period, startDate, endDate]
+  );
 
   const profitSummary = useMemo(
     () => calculateGrossProfit(saleItems),
     [saleItems]
   );
 
-  function selectPeriod(next: "today" | "7d" | "month" | "custom") {
+  function selectPeriod(next: "today" | "7d" | "month" | "all" | "custom") {
     if (next === "custom") {
       router.push(
         `/reports?period=custom&start=${customStart}&end=${customEnd}`
@@ -150,7 +108,7 @@ export function ReportsDashboard({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `clothpos-report-${startDate}-to-${endDate}.csv`;
+    link.download = `the-prow-report-${startDate}-to-${endDate}.csv`;
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -193,6 +151,7 @@ export function ReportsDashboard({
             { key: "today", label: "วันนี้" },
             { key: "7d", label: "7 วันล่าสุด" },
             { key: "month", label: "เดือนนี้" },
+            { key: "all", label: "ทั้งหมด" },
             { key: "custom", label: "กำหนดเอง" },
           ] as const
         ).map((item) => (
@@ -238,12 +197,38 @@ export function ReportsDashboard({
         </div>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      <section className="rounded-2xl bg-[var(--color-primary)] p-4 text-white">
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <p className="text-xs text-slate-300">เงินคงเหลือสุทธิ</p>
+            <p className="tabular-nums mt-1 text-2xl font-bold tracking-tight">
+              {formatBaht(summary.net)}
+            </p>
+            <p className="tabular-nums mt-1 text-[11px] text-slate-300">
+              รับ {formatBaht(summary.income)} − จ่าย {formatBaht(summary.expense)}
+            </p>
+          </div>
+          <div className="border-l border-white/15 pl-4">
+            <p className="text-xs text-slate-300">
+              กำไรจากการขาย ({profitSummary.marginPct}%)
+            </p>
+            <p className="tabular-nums mt-1 text-2xl font-bold tracking-tight text-emerald-400">
+              {formatBaht(profitSummary.grossProfit)}
+            </p>
+            <p className="tabular-nums mt-1 text-[11px] text-slate-300">
+              ยอดขาย {formatBaht(profitSummary.totalRevenue)} · ทุน{" "}
+              {formatBaht(profitSummary.totalCost)}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <div className="grid grid-cols-3 gap-2.5">
         <div className="rounded-xl border border-[var(--color-border)] bg-white p-3.5">
           <p className="text-xs text-[var(--color-muted-foreground)]">
             รายรับรวม
           </p>
-          <p className="tabular-nums mt-1 text-lg font-bold text-emerald-700">
+          <p className="tabular-nums mt-1 text-base font-bold text-emerald-700 sm:text-lg">
             {formatBaht(summary.income)}
           </p>
         </div>
@@ -251,72 +236,22 @@ export function ReportsDashboard({
           <p className="text-xs text-[var(--color-muted-foreground)]">
             รายจ่ายรวม
           </p>
-          <p className="tabular-nums mt-1 text-lg font-bold text-[var(--color-destructive)]">
+          <p className="tabular-nums mt-1 text-base font-bold text-[var(--color-destructive)] sm:text-lg">
             {formatBaht(summary.expense)}
           </p>
         </div>
         <div className="rounded-xl border border-[var(--color-border)] bg-white p-3.5">
           <p className="text-xs text-[var(--color-muted-foreground)]">
-            กระแสเงินสดสุทธิ
+            บิลขายทั้งหมด
           </p>
-          <p
-            className={`tabular-nums mt-1 text-lg font-bold ${
-              summary.net >= 0
-                ? "text-[var(--color-foreground)]"
-                : "text-[var(--color-destructive)]"
-            }`}
-          >
-            {formatBaht(summary.net)}
-          </p>
-        </div>
-        <div className="rounded-xl border border-[var(--color-border)] bg-white p-3.5">
-          <p className="text-xs text-[var(--color-muted-foreground)]">
-            จำนวนบิลขาย
-          </p>
-          <p className="tabular-nums mt-1 text-lg font-bold text-[var(--color-foreground)]">
+          <p className="tabular-nums mt-1 text-base font-bold text-[var(--color-foreground)] sm:text-lg">
             {salesCount} บิล
           </p>
         </div>
       </div>
 
-      {/* Gross Profit Card */}
       <section className="rounded-xl border border-[var(--color-border)] bg-white p-4">
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <TrendingUp className="h-4 w-4 text-emerald-700" />
-            <h2 className="text-sm font-semibold text-[var(--color-foreground)]">
-              กำไรขั้นต้นจากการขาย (หักต้นทุนต่อตัว)
-            </h2>
-          </div>
-          <span className="tabular-nums rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
-            อัตรากำไร {profitSummary.marginPct}%
-          </span>
-        </div>
-
-        <div className="grid grid-cols-3 gap-2 rounded-xl border border-[var(--color-border)] bg-slate-50 p-3 text-center text-xs">
-          <div>
-            <p className="text-[var(--color-muted-foreground)]">ยอดขายสินค้า</p>
-            <p className="tabular-nums mt-0.5 text-sm font-bold text-[var(--color-foreground)]">
-              {formatBaht(profitSummary.totalRevenue)}
-            </p>
-          </div>
-          <div>
-            <p className="text-[var(--color-muted-foreground)]">− ต้นทุนสินค้า</p>
-            <p className="tabular-nums mt-0.5 text-sm font-bold text-slate-700">
-              {formatBaht(profitSummary.totalCost)}
-            </p>
-          </div>
-          <div>
-            <p className="text-[var(--color-muted-foreground)]">= กำไรขั้นต้น</p>
-            <p className="tabular-nums mt-0.5 text-sm font-bold text-emerald-700">
-              {formatBaht(profitSummary.grossProfit)}
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section className="rounded-xl border border-[var(--color-border)] bg-white p-4">
-        <h2 className="mb-2 text-sm font-semibold text-[var(--color-foreground)]">
+        <h2 className="mb-2.5 text-sm font-semibold text-[var(--color-foreground)]">
           แนวโน้มรายรับ - รายจ่ายรายวัน
         </h2>
         <CashflowBarChart points={summary.chartPoints} />

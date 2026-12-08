@@ -4,8 +4,9 @@ import {
   calculateDailyCashSummary,
   calculateGrossProfit,
   formatDailyLineSummary,
-} from "../daily-summary";
-import type { SaleItem } from "../../types/database";
+  summarizeCashflowPeriod,
+} from "@/lib/daily-summary";
+import type { SaleItem, Transaction } from "../../types/database";
 
 describe("Daily Cash & Gross Profit Summary", () => {
   it("computes expected cash drawer and exact/over/short diff", () => {
@@ -90,5 +91,54 @@ describe("Daily Cash & Gross Profit Summary", () => {
     assert.ok(text.includes("จำนวนบิล: 4 บิล"));
     assert.ok(text.includes("เสื้อยืด ×5"));
     assert.ok(text.includes("ตรงพอดี"));
+  });
+
+  it("summarizes cashflow period totals, daily chart points, and expense breakdown", () => {
+    const txs: Transaction[] = [
+      {
+        id: "t1",
+        type: "income",
+        category: "ขายหน้าร้าน",
+        amount: 1200,
+        payment_method: "cash",
+        occurred_at: "2026-12-08T10:00:00+07:00",
+        note: null,
+        reference_sale_id: null,
+        reference_movement_id: null,
+        is_auto: true,
+        created_by: "u1",
+        created_at: "2026-12-08T10:00:00+07:00",
+      },
+      {
+        id: "t2",
+        type: "expense",
+        category: "ค่าเช่าที่",
+        amount: 300,
+        payment_method: "transfer",
+        occurred_at: "2026-12-08T12:00:00+07:00",
+        note: null,
+        reference_sale_id: null,
+        reference_movement_id: null,
+        is_auto: false,
+        created_by: "u1",
+        created_at: "2026-12-08T12:00:00+07:00",
+      },
+    ];
+
+    const summary = summarizeCashflowPeriod(txs);
+    assert.equal(summary.income, 1200);
+    assert.equal(summary.expense, 300);
+    assert.equal(summary.net, 900);
+    assert.equal(summary.chartPoints.length, 1);
+    assert.equal(summary.categories[0]?.pct, 100);
+
+    const continuous = summarizeCashflowPeriod(
+      txs,
+      "2026-12-06",
+      "2026-12-08"
+    );
+    assert.equal(continuous.chartPoints.length, 3);
+    assert.equal(continuous.chartPoints[0]?.income, 0);
+    assert.equal(continuous.chartPoints[2]?.income, 1200);
   });
 });

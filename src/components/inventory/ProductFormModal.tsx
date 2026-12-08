@@ -194,32 +194,7 @@ export function ProductFormModal({
               />
             </div>
 
-            {role === "owner" ? (
-            <div>
-              <label
-                htmlFor="product-cost"
-                className="mb-1 block text-sm font-medium"
-              >
-                ต้นทุนต่อตัว (บาท){" "}
-                <span className="text-xs font-normal text-[var(--color-muted-foreground)]">
-                  (เห็นเฉพาะเจ้าของร้าน)
-                </span>
-              </label>
-              <input
-                id="product-cost"
-                type="number"
-                min={0}
-                step="0.01"
-                inputMode="decimal"
-                value={costPrice}
-                onChange={(e) => setCostPrice(e.target.value)}
-                placeholder="0"
-                className="tabular-nums min-h-11 w-full rounded-lg border border-[var(--color-border)] px-3 text-base focus:border-[var(--color-primary)] focus:outline-none"
-              />
-            </div>
-          ) : null}
-
-          {!isEditing ? (
+            {!isEditing ? (
               <div>
                 <label
                   htmlFor="product-stock"

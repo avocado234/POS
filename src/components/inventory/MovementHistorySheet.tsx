@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { ModalSheet } from "@/components/ui/ModalSheet";
 import { formatDateTimeTH } from "@/lib/format";
 import type { MovementType, Product, StockMovement } from "@/types/database";
 
@@ -23,31 +23,12 @@ export function MovementHistorySheet({
   onClose,
 }: MovementHistorySheetProps) {
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 sm:items-center sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="ประวัติความเคลื่อนไหวสต็อก"
+    <ModalSheet
+      title={`ประวัติสต็อก: ${product.name}`}
+      subtitle={`คงเหลือปัจจุบัน ${product.stock_qty} ตัว`}
+      onClose={onClose}
     >
-      <div className="flex max-h-[85dvh] w-full max-w-lg flex-col rounded-t-2xl bg-[var(--color-card)] sm:rounded-2xl">
-        <div className="flex items-center justify-between border-b border-[var(--color-border)] px-4 py-3.5">
-          <div>
-            <h2 className="text-base font-semibold">ประวัติสต็อก: {product.name}</h2>
-            <p className="tabular-nums text-xs text-[var(--color-muted-foreground)]">
-              คงเหลือปัจจุบัน {product.stock_qty} ตัว
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="ปิดหน้าต่าง"
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-[var(--color-muted-foreground)] hover:bg-slate-100"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        <div className="flex-1 space-y-2 overflow-y-auto p-4">
+      <div className="space-y-2">
           {movements.length === 0 ? (
             <p className="py-10 text-center text-sm text-[var(--color-muted-foreground)]">
               ยังไม่มีประวัติความเคลื่อนไหว
@@ -95,8 +76,7 @@ export function MovementHistorySheet({
               );
             })
           )}
-        </div>
       </div>
-    </div>
+    </ModalSheet>
   );
 }

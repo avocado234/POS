@@ -1,5 +1,5 @@
-import { formatBaht } from "@/lib/format";
-import type { SaleItem } from "@/types/database";
+import { formatBaht, getBangkokDateStr } from "@/lib/format";
+import type { SaleItem, Transaction } from "@/types/database";
 
 export interface DailyCashInput {
   openingCash: number;
@@ -153,4 +153,101 @@ export function formatDailyLineSummary(input: DailyLineSummaryInput): string {
   }
 
   return lines.join("\n");
+}
+
+export interface CashflowPeriodSummary {
+  income: number;
+  expense: number;
+  net: number;
+  chartPoints: Array<{
+    date: string;
+    label: string;
+    income: number;
+    expense: number;
+  }>;
+  categories: Array<{
+    category: string;
+    amount: number;
+    pct: number;
+  }>;
+}
+
+function enumerateDateRange(startDate: string, endDate: string, maxDays = 14): string[] {
+  const startMs = Date.parse(`${startDate}T00:00:00Z`);
+  const endMs = Date.parse(`${endDate}T00:00:00Z`);
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs < startMs) {
+    return [];
+  }
+  const dayMs = 24 * 60 * 60 * 1000;
+  const totalDays = Math.floor((endMs - startMs) / dayMs) + 1;
+  if (totalDays > maxDays) {
+    return [];
+  }
+  const dates: string[] = [];
+  for (let i = 0; i < totalDays; i++) {
+    dates.push(new Date(startMs + i * dayMs).toISOString().slice(0, 10));
+  }
+  return dates;
+}
+
+export function summarizeCashflowPeriod(
+  transactions: Transaction[],
+  startDate?: string,
+  endDate?: string
+): CashflowPeriodSummary {
+  let income = 0;
+  let expense = 0;
+  const expenseByCategory = new Map<string, number>();
+  const dailyMap = new Map<string, { income: number; expense: number }>();
+
+  if (startDate && endDate) {
+    for (const dayKey of enumerateDateRange(startDate, endDate)) {
+      dailyMap.set(dayKey, { income: 0, expense: 0 });
+    }
+  }
+
+  for (const tx of transactions) {
+    const amount = Number(tx.amount);
+    const dayKey = getBangkokDateStr(new Date(tx.occurred_at));
+    const dayEntry = dailyMap.get(dayKey) ?? { income: 0, expense: 0 };
+
+    if (tx.type === "income") {
+      income += amount;
+      dayEntry.income += amount;
+    } else {
+      expense += amount;
+      dayEntry.expense += amount;
+      expenseByCategory.set(
+        tx.category,
+        (expenseByCategory.get(tx.category) ?? 0) + amount
+      );
+    }
+    dailyMap.set(dayKey, dayEntry);
+  }
+
+  const chartPoints = Array.from(dailyMap.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .slice(-14)
+    .map(([date, val]) => ({
+      date,
+      label: `${date.slice(8, 10)}/${date.slice(5, 7)}`,
+      income: val.income,
+      expense: val.expense,
+    }));
+
+  const categories = Array.from(expenseByCategory.entries())
+    .sort(([, a], [, b]) => b - a)
+    .map(([category, amount]) => ({
+      category,
+      amount,
+      pct: expense > 0 ? Math.round((amount / expense) * 100) : 0,
+    }));
+
+  return {
+    income,
+    expense,
+    net: income - expense,
+    chartPoints,
+    categories,
+  };
 }

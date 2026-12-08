@@ -28,18 +28,21 @@ export default async function ReportsPage({
   const period =
     params.period === "today" ||
     params.period === "month" ||
+    params.period === "all" ||
     params.period === "custom"
       ? params.period
       : "7d";
 
   const startDate =
-    period === "today"
-      ? today
-      : period === "month"
-        ? getBangkokMonthStartStr()
-        : period === "custom" && params.start
-          ? params.start
-          : shiftBangkokDate(-6);
+    period === "all"
+      ? "2020-01-01"
+      : period === "today"
+        ? today
+        : period === "month"
+          ? getBangkokMonthStartStr()
+          : period === "custom" && params.start
+            ? params.start
+            : shiftBangkokDate(-6);
 
   const endDate =
     period === "today"
