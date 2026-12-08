@@ -7,6 +7,7 @@ import {
   Copy,
   Send,
   History,
+  X,
 } from "lucide-react";
 import {
   saveDailyClosingAction,
@@ -33,6 +34,7 @@ interface DailyCloseCardProps {
   existingClosing: DailyClosing | null;
   recentClosings: DailyClosing[];
   lineConfigured: boolean;
+  onClose: () => void;
 }
 
 export function DailyCloseCard({
@@ -49,6 +51,7 @@ export function DailyCloseCard({
   existingClosing,
   recentClosings,
   lineConfigured,
+  onClose,
 }: DailyCloseCardProps) {
   const [openingStr, setOpeningStr] = useState(
     existingClosing ? String(existingClosing.opening_cash) : "0"
@@ -143,18 +146,34 @@ export function DailyCloseCard({
   }
 
   return (
-    <section className="space-y-3 rounded-xl border border-[var(--color-border)] bg-white p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Calculator className="h-4 w-4 text-[var(--color-primary)]" />
-          <h2 className="text-sm font-bold text-[var(--color-foreground)]">
-            เช็คเงินสด &amp; ปิดยอดประจำวัน
-          </h2>
+    <div
+      className="animate-fade-in fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 sm:items-center sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="เช็คเงินสดและปิดยอดประจำวัน"
+    >
+      <div className="animate-sheet-up flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-2xl bg-white sm:rounded-2xl">
+        <div className="flex items-center justify-between border-b border-[var(--color-border)] px-4 py-3.5">
+          <div className="flex items-center gap-2">
+            <Calculator className="h-4 w-4 text-[var(--color-primary)]" />
+            <h2 className="text-base font-bold text-[var(--color-foreground)]">
+              เช็คเงินสด &amp; ปิดยอดประจำวัน
+            </h2>
+            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+              {formatDateTH(`${todayDate}T12:00:00+07:00`)}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="ปิดหน้าต่าง"
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-[var(--color-muted-foreground)] hover:bg-slate-100"
+          >
+            <X className="h-5 w-5" />
+          </button>
         </div>
-        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-700">
-          {formatDateTH(`${todayDate}T12:00:00+07:00`)}
-        </span>
-      </div>
+
+        <div className="flex-1 space-y-3 overflow-y-auto p-4">
 
       {/* Simple step-by-step equation for store owners */}
       <div className="grid grid-cols-2 gap-2 rounded-xl border border-[var(--color-border)] bg-slate-50 p-3 text-xs sm:grid-cols-4">
@@ -346,6 +365,8 @@ export function DailyCloseCard({
           </div>
         </div>
       ) : null}
-    </section>
+        </div>
+      </div>
+    </div>
   );
 }

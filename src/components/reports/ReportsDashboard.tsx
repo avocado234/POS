@@ -1,17 +1,21 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { Download, TrendingUp } from "lucide-react";
+import { Calculator, Download, TrendingUp } from "lucide-react";
 import {
   CashflowBarChart,
   type DailyCashflowPoint,
 } from "@/components/reports/CashflowBarChart";
-import { DailyCloseCard } from "@/components/reports/DailyCloseCard";
 import { calculateGrossProfit } from "@/lib/daily-summary";
 import { buildCsvWithBom } from "@/lib/csv";
 import { formatBaht, formatDateTimeTH, getBangkokDateStr } from "@/lib/format";
 import type { DailyClosing, SaleItem, Transaction } from "@/types/database";
+
+const DailyCloseCard = dynamic(() =>
+  import("@/components/reports/DailyCloseCard").then((m) => m.DailyCloseCard)
+);
 
 interface DailyCloseProps {
   todayDate: string;
@@ -51,6 +55,7 @@ export function ReportsDashboard({
   const router = useRouter();
   const [customStart, setCustomStart] = useState(startDate);
   const [customEnd, setCustomEnd] = useState(endDate);
+  const [showDailyClose, setShowDailyClose] = useState(false);
 
   const summary = useMemo(() => {
     let income = 0;
@@ -152,28 +157,35 @@ export function ReportsDashboard({
 
   return (
     <div className="animate-fade-in space-y-4">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-lg font-bold text-[var(--color-foreground)]">
             สรุปผลประกอบการ
           </h1>
           <p className="text-xs text-[var(--color-muted-foreground)]">
-            ปิดยอดเงินสด ส่ง LINE กำไรขั้นต้น และส่งออก CSV
+            รายรับ รายจ่าย กำไรขั้นต้น และส่งออก CSV
           </p>
         </div>
-        <button
-          type="button"
-          onClick={handleExportCsv}
-          disabled={transactions.length === 0}
-          className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-white px-3 text-xs font-semibold text-[var(--color-foreground)] hover:bg-slate-50 disabled:opacity-50"
-        >
-          <Download className="h-4 w-4 text-[var(--color-primary)]" />
-          <span>Export CSV</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowDailyClose(true)}
+            className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-3 text-xs font-semibold text-white transition-colors hover:bg-slate-800"
+          >
+            <Calculator className="h-4 w-4" />
+            <span>ปิดยอดวันนี้</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={transactions.length === 0}
+            className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-white px-3 text-xs font-semibold text-[var(--color-foreground)] hover:bg-slate-50 disabled:opacity-50"
+          >
+            <Download className="h-4 w-4 text-[var(--color-primary)]" />
+            <span>Export CSV</span>
+          </button>
+        </div>
       </div>
-
-      {/* Daily Cash Close & LINE Summary */}
-      <DailyCloseCard {...dailyCloseProps} />
 
       <div className="flex flex-wrap gap-1.5 pt-1">
         {(
@@ -380,6 +392,13 @@ export function ReportsDashboard({
           )}
         </section>
       </div>
+
+      {showDailyClose ? (
+        <DailyCloseCard
+          {...dailyCloseProps}
+          onClose={() => setShowDailyClose(false)}
+        />
+      ) : null}
     </div>
   );
 }
