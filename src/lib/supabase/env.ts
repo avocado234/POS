@@ -10,15 +10,19 @@ export function hasServiceRoleKey(): boolean {
 }
 
 export function getSupabaseUrl(): string {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!url) {
+  const raw = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  if (!raw) {
     throw new Error("Missing NEXT_PUBLIC_SUPABASE_URL environment variable.");
   }
-  return url;
+  try {
+    return new URL(raw).origin;
+  } catch {
+    return raw.replace(/\/+$/, "");
+  }
 }
 
 export function getSupabaseAnonKey(): string {
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
   if (!key) {
     throw new Error(
       "Missing NEXT_PUBLIC_SUPABASE_ANON_KEY environment variable."
@@ -28,7 +32,7 @@ export function getSupabaseAnonKey(): string {
 }
 
 export function getSupabaseServiceRoleKey(): string {
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
   if (!key) {
     throw new Error("Missing SUPABASE_SERVICE_ROLE_KEY environment variable.");
   }
