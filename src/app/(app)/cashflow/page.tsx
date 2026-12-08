@@ -15,8 +15,7 @@ export default async function CashflowPage({
 }: {
   searchParams: Promise<{ period?: string; start?: string; end?: string }>;
 }) {
-  await requireRole("owner");
-  const params = await searchParams;
+  const [params, supabase] = await Promise.all([searchParams, createClient()]);
   const today = getBangkokDateStr();
 
   const period =
@@ -39,15 +38,17 @@ export default async function CashflowPage({
         : today;
 
   const { startIso, endIso } = toBangkokDayRange(startDate, endDate);
-  const supabase = await createClient();
 
-  const { data: transactions } = await supabase
-    .from("transactions")
-    .select("*")
-    .gte("occurred_at", startIso)
-    .lte("occurred_at", endIso)
-    .order("occurred_at", { ascending: false })
-    .limit(300);
+  const [, { data: transactions }] = await Promise.all([
+    requireRole("owner"),
+    supabase
+      .from("transactions")
+      .select("*")
+      .gte("occurred_at", startIso)
+      .lte("occurred_at", endIso)
+      .order("occurred_at", { ascending: false })
+      .limit(300),
+  ]);
 
   return (
     <CashflowLedger

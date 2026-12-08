@@ -22,8 +22,7 @@ export default async function ReportsPage({
 }: {
   searchParams: Promise<{ period?: string; start?: string; end?: string }>;
 }) {
-  await requireRole("owner");
-  const params = await searchParams;
+  const [params, supabase] = await Promise.all([searchParams, createClient()]);
   const today = getBangkokDateStr();
 
   const period =
@@ -54,9 +53,9 @@ export default async function ReportsPage({
     today,
     today
   );
-  const supabase = await createClient();
 
   const [
+    ,
     { data: transactions },
     { data: sales },
     { data: todaySalesData },
@@ -65,6 +64,7 @@ export default async function ReportsPage({
     { data: settingsData },
     { data: integrationsData },
   ] = await Promise.all([
+    requireRole("owner"),
     supabase
       .from("transactions")
       .select("*")

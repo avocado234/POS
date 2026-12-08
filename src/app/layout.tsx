@@ -11,16 +11,16 @@ const ibmPlexSansThai = IBM_Plex_Sans_Thai({
 
 export const metadata: Metadata = {
   title: {
-    default: "ClothPOS — ระบบขายหน้าร้านและรายรับรายจ่ายร้านเสื้อผ้า",
-    template: "%s | ClothPOS",
+    default: "the prow — ระบบขายหน้าร้านและรายรับรายจ่ายร้านเสื้อผ้า",
+    template: "%s | the prow",
   },
   description:
     "ระบบขายหน้าร้าน (POS) เช็คสต็อกเสื้อผ้า และบันทึกรายรับ-รายจ่ายร้านค้า รองรับมือถือและ PWA",
-  applicationName: "ClothPOS",
+  applicationName: "the prow",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "ClothPOS",
+    title: "the prow",
   },
   formatDetection: {
     telephone: false,
@@ -31,7 +31,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#1e293b",
+  themeColor: "#111111",
 };
 
 export default function RootLayout({

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Image from "next/image";
 import { X, Upload, Trash2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -333,9 +334,11 @@ export function ProductFormModal({
             </span>
             <div className="flex items-center gap-3">
               {imageUrl ? (
-                <img
+                <Image
                   src={imageUrl}
                   alt="ตัวอย่างรูปสินค้า"
+                  width={64}
+                  height={64}
                   className="h-16 w-16 rounded-xl border border-[var(--color-border)] object-cover"
                 />
               ) : null}

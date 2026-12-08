@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Image from "next/image";
 import {
   X,
   Minus,
@@ -375,9 +376,11 @@ export function CheckoutSheet({
                     <span className="mb-2 rounded-md bg-slate-800 px-3 py-1 text-xs font-semibold text-white">
                       QR บัญชีธนาคารร้าน
                     </span>
-                    <img
+                    <Image
                       src={bankQrUrl}
                       alt="QR ธนาคารสำหรับรับโอนเงิน"
+                      width={224}
+                      height={224}
                       className="max-h-56 w-auto rounded-lg object-contain"
                     />
                     <p className="tabular-nums mt-2 text-lg font-bold text-[var(--color-foreground)]">

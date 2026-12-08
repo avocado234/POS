@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test.describe("ClothPOS Mobile Auth, Setup & PWA", () => {
+test.describe("the prow Mobile Auth, Setup & PWA", () => {
   test("redirects unauthenticated root / to /login with clean mobile layout", async ({
     page,
   }) => {
@@ -8,7 +8,7 @@ test.describe("ClothPOS Mobile Auth, Setup & PWA", () => {
     await expect(page).toHaveURL(/\/login$/);
 
     await expect(
-      page.getByRole("heading", { name: "ClothPOS" })
+      page.getByRole("heading", { name: "the prow" })
     ).toBeVisible();
     await expect(page.getByLabel("ชื่อผู้ใช้ (Username)")).toBeVisible();
     await expect(page.getByLabel("รหัสผ่าน")).toBeVisible();
@@ -50,7 +50,7 @@ test.describe("ClothPOS Mobile Auth, Setup & PWA", () => {
 
     if (page.url().endsWith("/login")) {
       await expect(
-        page.getByRole("heading", { name: "ClothPOS" })
+        page.getByRole("heading", { name: "the prow" })
       ).toBeVisible();
       return;
     }
@@ -86,6 +86,6 @@ test.describe("ClothPOS Mobile Auth, Setup & PWA", () => {
     const json = await response.json();
     expect(json.display).toBe("standalone");
     expect(json.start_url).toBe("/pos");
-    expect(json.name).toContain("ClothPOS");
+    expect(json.name).toContain("the prow");
   });
 });

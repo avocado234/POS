@@ -10,18 +10,17 @@ export const getCurrentProfile = cache(async (): Promise<Profile | null> => {
   }
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const userId = claimsData?.claims?.sub;
 
-  if (!user) {
+  if (!userId) {
     return null;
   }
 
   const { data: profile } = await supabase
     .from("profiles")
     .select("id, username, display_name, role, is_active, created_at")
-    .eq("id", user.id)
+    .eq("id", userId)
     .maybeSingle();
 
   if (!profile || !profile.is_active) {

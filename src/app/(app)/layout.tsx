@@ -9,16 +9,11 @@ export default async function AuthenticatedLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [profile, supabase] = await Promise.all([
+  const supabase = await createClient();
+  const [profile, { data: settings }] = await Promise.all([
     requireRole("any"),
-    createClient(),
+    supabase.from("store_settings").select("store_name").eq("id", 1).maybeSingle(),
   ]);
-
-  const { data: settings } = await supabase
-    .from("store_settings")
-    .select("store_name")
-    .eq("id", 1)
-    .maybeSingle();
 
   return (
     <AppShell

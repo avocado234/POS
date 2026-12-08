@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
+import Image from "next/image";
 import {
   Plus,
   Search,
@@ -11,12 +13,27 @@ import {
   AlertTriangle,
   Shirt,
 } from "lucide-react";
-import { ProductFormModal } from "@/components/inventory/ProductFormModal";
-import { StockInModal } from "@/components/inventory/StockInModal";
-import { StockAuditModal } from "@/components/inventory/StockAuditModal";
-import { MovementHistorySheet } from "@/components/inventory/MovementHistorySheet";
 import { formatBaht } from "@/lib/format";
 import type { Product, StockMovement, UserRole } from "@/types/database";
+
+const ProductFormModal = dynamic(() =>
+  import("@/components/inventory/ProductFormModal").then(
+    (m) => m.ProductFormModal
+  )
+);
+const StockInModal = dynamic(() =>
+  import("@/components/inventory/StockInModal").then((m) => m.StockInModal)
+);
+const StockAuditModal = dynamic(() =>
+  import("@/components/inventory/StockAuditModal").then(
+    (m) => m.StockAuditModal
+  )
+);
+const MovementHistorySheet = dynamic(() =>
+  import("@/components/inventory/MovementHistorySheet").then(
+    (m) => m.MovementHistorySheet
+  )
+);
 
 type FilterMode = "all" | "low" | "out";
 
@@ -161,9 +178,11 @@ export function InventoryManager({
               >
                 <div className="flex items-center gap-3">
                   {product.image_url ? (
-                    <img
+                    <Image
                       src={product.image_url}
                       alt={product.name}
+                      width={48}
+                      height={48}
                       className="h-12 w-12 shrink-0 rounded-xl border border-[var(--color-border)] object-cover"
                     />
                   ) : (

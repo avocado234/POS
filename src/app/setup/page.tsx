@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Shirt } from "lucide-react";
+import { BrandMark } from "@/components/BrandLogo";
 import { createAdminClient } from "@/lib/supabase/server";
 import { hasServiceRoleKey, isSupabaseConfigured } from "@/lib/supabase/env";
 import { SetupForm } from "@/components/auth/SetupForm";
@@ -25,8 +25,8 @@ export default async function SetupPage() {
     <main className="flex min-h-dvh flex-col items-center justify-center px-4 py-8">
       <div className="w-full max-w-sm space-y-5">
         <div className="flex flex-col items-center text-center">
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--color-primary)] text-white">
-            <Shirt className="h-6 w-6" aria-hidden="true" />
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#111111] text-[#FAF7F2] shadow-sm">
+            <BrandMark className="h-8 w-8" />
           </div>
           <h1 className="text-xl font-bold text-[var(--color-foreground)]">
             ตั้งค่าร้านค้าครั้งแรก

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import QRCode from "qrcode";
 import { generatePromptPayPayload } from "@/lib/promptpay";
 import { formatBaht } from "@/lib/format";
@@ -96,11 +97,12 @@ export function PromptPayQr({
         THAI QR PROMPTPAY
       </div>
       {dataUrl ? (
-        <img
+        <Image
           src={dataUrl}
           alt="QR พร้อมเพย์สำหรับรับชำระเงิน"
           width={200}
           height={200}
+          unoptimized
           className="h-48 w-48 rounded-lg"
         />
       ) : (

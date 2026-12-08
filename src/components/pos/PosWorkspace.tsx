@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
+import Image from "next/image";
 import Link from "next/link";
 import {
   Search,
@@ -13,10 +15,15 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { CheckoutSheet } from "@/components/pos/CheckoutSheet";
-import { RecentSalesSheet } from "@/components/pos/RecentSalesSheet";
 import { formatBaht } from "@/lib/format";
 import type { CartItem, Product, Sale, UserRole } from "@/types/database";
+
+const CheckoutSheet = dynamic(() =>
+  import("@/components/pos/CheckoutSheet").then((m) => m.CheckoutSheet)
+);
+const RecentSalesSheet = dynamic(() =>
+  import("@/components/pos/RecentSalesSheet").then((m) => m.RecentSalesSheet)
+);
 
 interface PosWorkspaceProps {
   products: Product[];
@@ -161,7 +168,7 @@ export function PosWorkspace({
         </p>
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {filteredProducts.map((product) => {
+          {filteredProducts.map((product, index) => {
             const inCart = cartMap.get(product.id);
             const outOfStock = product.stock_qty <= 0;
             const lowStock =
@@ -192,12 +199,15 @@ export function PosWorkspace({
                     </span>
                   ) : null}
 
-                  <div className="relative flex h-28 w-full items-center justify-center bg-slate-100">
+                  <div className="relative flex h-28 w-full items-center justify-center overflow-hidden bg-slate-100">
                     {product.image_url ? (
-                      <img
+                      <Image
                         src={product.image_url}
                         alt={product.name}
-                        className="h-full w-full object-cover"
+                        fill
+                        sizes="(max-width: 640px) 50vw, 33vw"
+                        priority={index < 4}
+                        className="object-cover"
                       />
                     ) : (
                       <div

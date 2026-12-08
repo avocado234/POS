@@ -8,8 +8,8 @@ import {
   Wallet,
   BarChart3,
   Settings,
-  Shirt,
 } from "lucide-react";
+import { BrandMark } from "@/components/BrandLogo";
 import type { Profile } from "@/types/database";
 
 interface AppShellProps {
@@ -63,8 +63,8 @@ export function AppShell({ profile, storeName, children }: AppShellProps) {
       <header className="sticky top-0 z-30 border-b border-[var(--color-border)] bg-[var(--color-card)]">
         <div className="mx-auto flex h-13 max-w-4xl items-center justify-between px-4">
           <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--color-primary)] text-white">
-              <Shirt className="h-4 w-4" aria-hidden="true" />
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#111111] text-[#FAF7F2]">
+              <BrandMark className="h-5 w-5" />
             </div>
             <span className="truncate text-sm font-semibold text-[var(--color-foreground)]">
               {storeName}
@@ -104,7 +104,8 @@ export function AppShell({ profile, storeName, children }: AppShellProps) {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium transition-colors ${
+                prefetch={true}
+                className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium transition-all duration-150 active:scale-95 ${
                   active
                     ? "text-[var(--color-primary)]"
                     : "text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]"

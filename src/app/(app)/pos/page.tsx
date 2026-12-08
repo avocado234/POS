@@ -7,16 +7,13 @@ import type { Product, Sale } from "@/types/database";
 export const dynamic = "force-dynamic";
 
 export default async function PosPage() {
-  const [profile, supabase] = await Promise.all([
-    requireRole("any"),
-    createClient(),
-  ]);
-
+  const supabase = await createClient();
   const todayStr = getBangkokDateStr();
   const { startIso, endIso } = toBangkokDayRange(todayStr, todayStr);
 
-  const [{ data: products }, { data: settings }, { data: todaySales }] =
+  const [profile, { data: products }, { data: settings }, { data: todaySales }] =
     await Promise.all([
+      requireRole("any"),
       supabase
         .from("products")
         .select(

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Shirt, AlertTriangle, Sparkles } from "lucide-react";
+import { AlertTriangle, Sparkles } from "lucide-react";
+import { BrandMark } from "@/components/BrandLogo";
 import { getCurrentProfile } from "@/lib/auth/session";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
@@ -38,11 +39,11 @@ export default async function LoginPage() {
     <main className="flex min-h-dvh flex-col items-center justify-center px-4 py-8">
       <div className="w-full max-w-sm space-y-6">
         <div className="flex flex-col items-center text-center">
-          <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--color-primary)] text-white">
-            <Shirt className="h-7 w-7" aria-hidden="true" />
+          <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#111111] text-[#FAF7F2] shadow-sm">
+            <BrandMark className="h-9 w-9" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-[var(--color-foreground)]">
-            ClothPOS
+            the prow
           </h1>
           <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">
             ระบบขายหน้าร้าน เช็คสต็อก และรายรับ-รายจ่ายร้านเสื้อผ้า

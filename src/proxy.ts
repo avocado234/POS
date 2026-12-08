@@ -7,16 +7,9 @@ import {
 } from "@/lib/supabase/env";
 
 const PUBLIC_PATHS = ["/login", "/setup"];
-const OWNER_ONLY_PATHS = ["/cashflow", "/reports"];
 
 function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.some(
-    (path) => pathname === path || pathname.startsWith(`${path}/`)
-  );
-}
-
-function isOwnerOnlyPath(pathname: string): boolean {
-  return OWNER_ONLY_PATHS.some(
     (path) => pathname === path || pathname.startsWith(`${path}/`)
   );
 }
@@ -50,24 +43,11 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data } = await supabase.auth.getClaims();
+  const userId = data?.claims?.sub;
 
-  if (!user && !isPublicPath(pathname)) {
+  if (!userId && !isPublicPath(pathname)) {
     return NextResponse.redirect(new URL("/login", request.url));
-  }
-
-  if (user && isOwnerOnlyPath(pathname)) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("role, is_active")
-      .eq("id", user.id)
-      .maybeSingle();
-
-    if (!profile?.is_active || profile.role !== "owner") {
-      return NextResponse.redirect(new URL("/pos", request.url));
-    }
   }
 
   return response;

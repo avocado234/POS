@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Image from "next/image";
 import {
   LogOut,
   Store,
@@ -328,9 +329,11 @@ export function SettingsView({
                 </span>
                 <div className="flex flex-wrap items-center gap-3">
                   {bankQrUrl ? (
-                    <img
+                    <Image
                       src={bankQrUrl}
                       alt="ตัวอย่างรูป QR ธนาคาร"
+                      width={80}
+                      height={80}
                       className="h-20 w-20 rounded-lg border border-[var(--color-border)] bg-white object-contain"
                     />
                   ) : null}
