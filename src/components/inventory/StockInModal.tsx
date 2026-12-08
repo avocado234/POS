@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { X, ArrowDownToLine } from "lucide-react";
+import { ArrowDownToLine } from "lucide-react";
+import { ModalSheet } from "@/components/ui/ModalSheet";
 import { recordStockInAction } from "@/app/(app)/inventory/actions";
 import { formatBaht } from "@/lib/format";
 import type { PaymentMethod, Product, UserRole } from "@/types/database";
@@ -60,31 +61,13 @@ export function StockInModal({ product, role, onClose }: StockInModalProps) {
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 sm:items-center sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="รับของเข้าสต็อก"
+    <ModalSheet
+      title="รับของเข้าสต็อก"
+      subtitle={`${product.name} (คงเหลือปัจจุบัน ${product.stock_qty} ตัว)`}
+      maxWidth="md"
+      onClose={onClose}
     >
-      <div className="flex max-h-[90dvh] w-full max-w-md flex-col rounded-t-2xl bg-[var(--color-card)] sm:rounded-2xl">
-        <div className="flex items-center justify-between border-b border-[var(--color-border)] px-4 py-3.5">
-          <div>
-            <h2 className="text-base font-semibold">รับของเข้าสต็อก</h2>
-            <p className="text-xs text-[var(--color-muted-foreground)]">
-              {product.name} (คงเหลือปัจจุบัน {product.stock_qty} ตัว)
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="ปิดหน้าต่าง"
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-[var(--color-muted-foreground)] hover:bg-slate-100"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4 overflow-y-auto p-4">
+      <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label htmlFor="stock-in-qty" className="mb-1 block text-sm font-medium">
               จำนวนที่รับเข้าเพิ่ม (ตัว)
@@ -216,7 +199,6 @@ export function StockInModal({ product, role, onClose }: StockInModalProps) {
             <span>{isPending ? "กำลังบันทึก..." : "ยืนยันรับของเข้า"}</span>
           </button>
         </form>
-      </div>
-    </div>
+    </ModalSheet>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
 import { X, Upload, Trash2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -136,14 +137,14 @@ export function ProductFormModal({
     });
   }
 
-  return (
+  const content = (
     <div
-      className="animate-fade-in fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 sm:items-center sm:p-4"
+      className="animate-fade-in fixed inset-0 z-[60] flex items-end justify-center bg-slate-900/50 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={isEditing ? "แก้ไขรายการสินค้า" : "เพิ่มรายการสินค้าใหม่"}
     >
-      <div className="animate-sheet-up flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-2xl bg-[var(--color-card)] sm:rounded-2xl">
+      <div className="animate-sheet-up flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-2xl bg-[var(--color-card)] pb-[env(safe-area-inset-bottom)] sm:rounded-2xl sm:pb-0">
         <div className="flex items-center justify-between border-b border-[var(--color-border)] px-4 py-3.5">
           <h2 className="text-base font-semibold">
             {isEditing ? "แก้ไขรายการสินค้า" : "เพิ่มรายการสินค้าใหม่"}
@@ -439,4 +440,10 @@ export function ProductFormModal({
       </div>
     </div>
   );
+
+  if (typeof document === "undefined") {
+    return content;
+  }
+
+  return createPortal(content, document.body);
 }

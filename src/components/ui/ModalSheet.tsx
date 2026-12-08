@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 interface ModalSheetProps {
@@ -36,9 +37,9 @@ export function ModalSheet({
 
   const widthClass = maxWidth === "md" ? "max-w-md" : "max-w-lg";
 
-  return (
+  const content = (
     <div
-      className="animate-fade-in fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4"
+      className="animate-fade-in fixed inset-0 z-[60] flex items-end justify-center bg-black/50 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -49,7 +50,7 @@ export function ModalSheet({
       }}
     >
       <div
-        className={`animate-sheet-up flex max-h-[92dvh] w-full ${widthClass} flex-col rounded-t-2xl bg-[var(--color-card)] shadow-xl sm:rounded-2xl`}
+        className={`animate-sheet-up flex max-h-[92dvh] w-full ${widthClass} flex-col rounded-t-2xl bg-[var(--color-card)] pb-[env(safe-area-inset-bottom)] shadow-xl sm:rounded-2xl sm:pb-0`}
       >
         <div className="flex items-center justify-between gap-2 border-b border-[var(--color-border)] px-4 py-3.5">
           <div className="min-w-0">
@@ -90,4 +91,10 @@ export function ModalSheet({
       </div>
     </div>
   );
+
+  if (typeof document === "undefined") {
+    return content;
+  }
+
+  return createPortal(content, document.body);
 }

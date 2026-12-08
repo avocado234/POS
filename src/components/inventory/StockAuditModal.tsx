@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { X, ClipboardCheck } from "lucide-react";
+import { ClipboardCheck } from "lucide-react";
+import { ModalSheet } from "@/components/ui/ModalSheet";
 import { recordStockAuditAction } from "@/app/(app)/inventory/actions";
 import type { Product } from "@/types/database";
 
@@ -39,31 +40,13 @@ export function StockAuditModal({ product, onClose }: StockAuditModalProps) {
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 sm:items-center sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="เช็คสต็อกจริง"
+    <ModalSheet
+      title="เช็คสต็อกจริง"
+      subtitle={product.name}
+      maxWidth="md"
+      onClose={onClose}
     >
-      <div className="flex max-h-[90dvh] w-full max-w-md flex-col rounded-t-2xl bg-[var(--color-card)] sm:rounded-2xl">
-        <div className="flex items-center justify-between border-b border-[var(--color-border)] px-4 py-3.5">
-          <div>
-            <h2 className="text-base font-semibold">เช็คสต็อกจริง</h2>
-            <p className="text-xs text-[var(--color-muted-foreground)]">
-              {product.name}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="ปิดหน้าต่าง"
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-[var(--color-muted-foreground)] hover:bg-slate-100"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4 p-4">
+      <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-3 rounded-xl border border-[var(--color-border)] bg-slate-50 p-3 text-center">
             <div>
               <p className="text-xs text-[var(--color-muted-foreground)]">
@@ -137,7 +120,6 @@ export function StockAuditModal({ product, onClose }: StockAuditModalProps) {
             <span>{isPending ? "กำลังปรับยอด..." : "บันทึกผลเช็คสต็อก"}</span>
           </button>
         </form>
-      </div>
-    </div>
+    </ModalSheet>
   );
 }
