@@ -8,6 +8,10 @@ import {
   Receipt,
   Shirt,
   PackagePlus,
+  Minus,
+  Plus,
+  Trash2,
+  X,
 } from "lucide-react";
 import { CheckoutSheet } from "@/components/pos/CheckoutSheet";
 import { RecentSalesSheet } from "@/components/pos/RecentSalesSheet";
@@ -164,77 +168,124 @@ export function PosWorkspace({
               !outOfStock && product.stock_qty <= product.low_stock_threshold;
 
             return (
-              <button
+              <div
                 key={product.id}
-                type="button"
-                disabled={outOfStock}
-                onClick={() => addToCart(product)}
                 className={`relative flex flex-col overflow-hidden rounded-xl border bg-white text-left transition-all duration-150 ${
                   inCart
                     ? "border-[var(--color-primary)] ring-2 ring-[var(--color-primary)]/20"
                     : "border-[var(--color-border)] hover:border-slate-300"
-                } ${
-                  outOfStock
-                    ? "cursor-not-allowed opacity-55"
-                    : "cursor-pointer active:scale-[0.98] active:bg-slate-50"
-                }`}
+                } ${outOfStock ? "opacity-55" : ""}`}
               >
-                {inCart ? (
-                  <span className="tabular-nums absolute right-2 top-2 z-10 flex h-6 min-w-6 items-center justify-center rounded-full bg-[var(--color-primary)] px-1.5 text-xs font-bold text-white">
-                    {inCart.qty}
-                  </span>
-                ) : null}
-
-                <div className="relative flex h-28 w-full items-center justify-center bg-slate-100">
-                  {product.image_url ? (
-                    <img
-                      src={product.image_url}
-                      alt={product.name}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <div
-                      className="flex h-12 w-12 items-center justify-center rounded-xl text-white"
-                      style={{ backgroundColor: product.color_tag || "#334155" }}
-                    >
-                      <Shirt className="h-6 w-6" aria-hidden="true" />
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex flex-1 flex-col justify-between p-3">
-                  <p className="line-clamp-2 text-sm font-medium text-[var(--color-foreground)]">
-                    {product.name}
-                  </p>
-                  <div className="mt-2 flex items-center justify-between gap-1">
-                    <span className="tabular-nums text-sm font-bold text-[var(--color-primary)]">
-                      {formatBaht(Number(product.default_price))}
+                <button
+                  type="button"
+                  disabled={outOfStock}
+                  onClick={() => addToCart(product)}
+                  className={`relative flex flex-1 flex-col text-left ${
+                    outOfStock
+                      ? "cursor-not-allowed"
+                      : "cursor-pointer active:scale-[0.98] active:bg-slate-50"
+                  }`}
+                >
+                  {inCart ? (
+                    <span className="tabular-nums absolute right-2 top-2 z-10 flex h-6 min-w-6 items-center justify-center rounded-full bg-[var(--color-primary)] px-1.5 text-xs font-bold text-white">
+                      {inCart.qty}
                     </span>
-                    <span
-                      className={`tabular-nums rounded-md px-1.5 py-0.5 text-[11px] font-medium ${
-                        outOfStock
-                          ? "bg-red-50 text-[var(--color-destructive)]"
-                          : lowStock
-                            ? "bg-amber-50 text-amber-800"
-                            : "bg-slate-100 text-slate-600"
-                      }`}
-                    >
-                      {outOfStock ? "หมด" : `เหลือ ${product.stock_qty}`}
-                    </span>
+                  ) : null}
+
+                  <div className="relative flex h-28 w-full items-center justify-center bg-slate-100">
+                    {product.image_url ? (
+                      <img
+                        src={product.image_url}
+                        alt={product.name}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div
+                        className="flex h-12 w-12 items-center justify-center rounded-xl text-white"
+                        style={{ backgroundColor: product.color_tag || "#334155" }}
+                      >
+                        <Shirt className="h-6 w-6" aria-hidden="true" />
+                      </div>
+                    )}
                   </div>
-                </div>
-              </button>
+
+                  <div className="flex w-full flex-1 flex-col justify-between p-3">
+                    <p className="line-clamp-2 text-sm font-medium text-[var(--color-foreground)]">
+                      {product.name}
+                    </p>
+                    <div className="mt-2 flex items-center justify-between gap-1">
+                      <span className="tabular-nums text-sm font-bold text-[var(--color-primary)]">
+                        {formatBaht(Number(product.default_price))}
+                      </span>
+                      <span
+                        className={`tabular-nums rounded-md px-1.5 py-0.5 text-[11px] font-medium ${
+                          outOfStock
+                            ? "bg-red-50 text-[var(--color-destructive)]"
+                            : lowStock
+                              ? "bg-amber-50 text-amber-800"
+                              : "bg-slate-100 text-slate-600"
+                        }`}
+                      >
+                        {outOfStock ? "หมด" : `เหลือ ${product.stock_qty}`}
+                      </span>
+                    </div>
+                  </div>
+                </button>
+
+                {inCart ? (
+                  <div className="flex items-center justify-between border-t border-[var(--color-border)] bg-slate-50 px-2 py-1.5">
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => updateQty(product.id, inCart.qty - 1)}
+                        aria-label={`ลดจำนวน ${product.name}`}
+                        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[var(--color-border)] bg-white text-[var(--color-foreground)] hover:bg-slate-100"
+                      >
+                        <Minus className="h-3.5 w-3.5" />
+                      </button>
+                      <span className="tabular-nums w-6 text-center text-xs font-bold">
+                        {inCart.qty}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={inCart.qty >= product.stock_qty}
+                        onClick={() => addToCart(product)}
+                        aria-label={`เพิ่มจำนวน ${product.name}`}
+                        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[var(--color-border)] bg-white text-[var(--color-foreground)] hover:bg-slate-100 disabled:opacity-40"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => removeItem(product.id)}
+                      aria-label={`ลบ ${product.name} ออกจากบิล`}
+                      className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[var(--color-destructive)] hover:bg-red-50"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                ) : null}
+              </div>
             );
           })}
         </div>
       )}
 
       {totalCount > 0 ? (
-        <div className="animate-pop-in fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-20 mx-auto max-w-4xl px-4">
+        <div className="animate-pop-in fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-20 mx-auto flex max-w-4xl items-center gap-2 px-4">
+          <button
+            type="button"
+            onClick={() => setCart([])}
+            aria-label="ล้างรายการที่เลือกทั้งหมด"
+            className="flex h-13 w-13 shrink-0 cursor-pointer items-center justify-center rounded-2xl border border-red-200 bg-white text-[var(--color-destructive)] shadow-sm transition-colors hover:bg-red-50"
+          >
+            <X className="h-5 w-5" />
+          </button>
           <button
             type="button"
             onClick={() => setShowCheckout(true)}
-            className="flex min-h-13 w-full cursor-pointer items-center justify-between rounded-2xl bg-[var(--color-accent)] px-4 text-white shadow-sm transition-all duration-150 hover:bg-emerald-700 active:scale-[0.99]"
+            className="flex min-h-13 flex-1 cursor-pointer items-center justify-between rounded-2xl bg-[var(--color-accent)] px-4 text-white shadow-sm transition-all duration-150 hover:bg-emerald-700 active:scale-[0.99]"
           >
             <div className="flex items-center gap-2.5">
               <ShoppingCart className="h-5 w-5" />
