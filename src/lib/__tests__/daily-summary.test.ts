@@ -65,11 +65,17 @@ describe("Daily Cash & Gross Profit Summary", () => {
 
     const summary = calculateGrossProfit(items);
     assert.equal(summary.totalRevenue, 1000);
+    assert.equal(summary.totalDiscount, 0);
     assert.equal(summary.totalCost, 550);
     assert.equal(summary.grossProfit, 450);
     assert.equal(summary.marginPct, 45);
     assert.equal(summary.byProduct[0]?.name, "เสื้อยืด");
     assert.equal(summary.byProduct[0]?.profit, 300);
+
+    const discounted = calculateGrossProfit(items, 100);
+    assert.equal(discounted.totalDiscount, 100);
+    assert.equal(discounted.totalRevenue, 900);
+    assert.equal(discounted.grossProfit, 350);
   });
 
   it("formats readable Thai LINE daily summary", () => {

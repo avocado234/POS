@@ -14,8 +14,8 @@ import {
   resolvePeriodRange,
   type ReportPeriod,
 } from "@/lib/date-filter";
-import { buildCsvWithBom } from "@/lib/csv";
-import { formatBaht, formatDateTH, formatDateTimeTH } from "@/lib/format";
+import { buildReportCsv } from "@/lib/report-csv";
+import { formatBaht, formatDateTH } from "@/lib/format";
 import type { Sale, SaleItem, Transaction } from "@/types/database";
 
 interface ReportsDashboardProps {
@@ -65,12 +65,14 @@ export function ReportsDashboard({
     [sales, startDate, endDate]
   );
 
-  const filteredSaleItems = useMemo(() => {
+  const { filteredSaleItems, filteredDiscount } = useMemo(() => {
     const items: SaleItem[] = [];
+    let discountSum = 0;
     for (const sale of filteredSales) {
+      discountSum += Number(sale.discount || 0);
       if (sale.sale_items) items.push(...sale.sale_items);
     }
-    return items;
+    return { filteredSaleItems: items, filteredDiscount: discountSum };
   }, [filteredSales]);
 
   const summary = useMemo(
@@ -79,8 +81,8 @@ export function ReportsDashboard({
   );
 
   const profitSummary = useMemo(
-    () => calculateGrossProfit(filteredSaleItems),
-    [filteredSaleItems]
+    () => calculateGrossProfit(filteredSaleItems, filteredDiscount),
+    [filteredSaleItems, filteredDiscount]
   );
 
   function handleLineAction() {
@@ -118,8 +120,10 @@ export function ReportsDashboard({
 
     let cashSales = 0;
     let transferSales = 0;
+    let todayDiscount = 0;
     const todayItems: SaleItem[] = [];
     for (const s of todaySales) {
+      todayDiscount += Number(s.discount || 0);
       if (s.payment_method === "cash") cashSales += Number(s.total);
       else transferSales += Number(s.total);
       if (s.sale_items) todayItems.push(...s.sale_items);
@@ -132,7 +136,7 @@ export function ReportsDashboard({
       else todayExpenses += Number(tx.amount);
     }
 
-    const todayProfit = calculateGrossProfit(todayItems);
+    const todayProfit = calculateGrossProfit(todayItems, todayDiscount);
     const text = formatDailyLineSummary({
       storeName,
       dateLabel: formatDateTH(`${todayDate}T12:00:00+07:00`),
@@ -157,27 +161,15 @@ export function ReportsDashboard({
   }
 
   function handleExportCsv() {
-    const headers = [
-      "วันที่-เวลา",
-      "ประเภท",
-      "หมวดหมู่",
-      "จำนวนเงิน (บาท)",
-      "ช่องทาง",
-      "ที่มา",
-      "หมายเหตุ",
-    ];
-
-    const rows = filteredTransactions.map((tx) => [
-      formatDateTimeTH(tx.occurred_at),
-      tx.type === "income" ? "รายรับ" : "รายจ่าย",
-      tx.category,
-      Number(tx.amount).toFixed(2),
-      tx.payment_method === "cash" ? "เงินสด" : "โอน/พร้อมเพย์",
-      tx.is_auto ? "อัตโนมัติ" : "บันทึกเอง",
-      tx.note ?? "",
-    ]);
-
-    const csv = buildCsvWithBom(headers, rows);
+    const csv = buildReportCsv({
+      storeName,
+      startDate,
+      endDate,
+      transactions: filteredTransactions,
+      sales: filteredSales,
+      summary,
+      profitSummary,
+    });
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");

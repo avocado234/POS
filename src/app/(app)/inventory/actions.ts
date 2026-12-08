@@ -11,6 +11,8 @@ const productSchema = z.object({
   defaultPrice: z.number().min(0, "ราคาต้องไม่ติดลบ"),
   costPrice: z.number().min(0, "ต้นทุนต้องไม่ติดลบ").optional(),
   initialStock: z.number().int().min(0).optional(),
+  recordInitialExpense: z.boolean().optional(),
+  paymentMethod: z.enum(["cash", "transfer"]).optional(),
   lowStockThreshold: z.number().int().min(0),
   colorTag: z.string().trim().min(4).max(20),
   imageUrl: z.string().url().nullable().optional(),
@@ -36,6 +38,8 @@ export async function upsertProductAction(
     defaultPrice,
     costPrice,
     initialStock,
+    recordInitialExpense = true,
+    paymentMethod = "cash",
     lowStockThreshold,
     colorTag,
     imageUrl,
@@ -85,14 +89,25 @@ export async function upsertProductAction(
     }
 
     if (startQty > 0) {
+      const unitCost = isOwner && typeof costPrice === "number" ? costPrice : 0;
+      const initialTotalCost =
+        isOwner && recordInitialExpense && unitCost > 0
+          ? Number((startQty * unitCost).toFixed(2))
+          : 0;
+
       await supabase.rpc("record_stock_in", {
         p_product_id: created.id,
         p_qty: startQty,
-        p_total_cost: 0,
-        p_record_expense: false,
-        p_payment_method: "cash",
+        p_total_cost: initialTotalCost,
+        p_record_expense: initialTotalCost > 0,
+        p_payment_method: paymentMethod,
         p_note: `สต็อกตั้งต้น (${profile.display_name})`,
       });
+
+      if (initialTotalCost > 0) {
+        revalidatePath("/cashflow");
+        revalidatePath("/reports");
+      }
     }
   }
 

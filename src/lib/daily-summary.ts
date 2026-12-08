@@ -40,6 +40,7 @@ export interface ProductProfitRow {
 
 export interface GrossProfitSummary {
   totalRevenue: number;
+  totalDiscount: number;
   totalCost: number;
   grossProfit: number;
   marginPct: number;
@@ -47,9 +48,10 @@ export interface GrossProfitSummary {
 }
 
 export function calculateGrossProfit(
-  saleItems: SaleItem[]
+  saleItems: SaleItem[],
+  totalDiscount = 0
 ): GrossProfitSummary {
-  let totalRevenue = 0;
+  let grossRevenue = 0;
   let totalCost = 0;
   const map = new Map<string, ProductProfitRow>();
 
@@ -58,7 +60,7 @@ export function calculateGrossProfit(
     const revenue = Number(item.line_total || 0);
     const cost = qty * Number(item.unit_cost ?? 0);
 
-    totalRevenue += revenue;
+    grossRevenue += revenue;
     totalCost += cost;
 
     const existing = map.get(item.product_name) ?? {
@@ -76,6 +78,11 @@ export function calculateGrossProfit(
     map.set(item.product_name, existing);
   }
 
+  const safeDiscount = Math.min(
+    Math.max(Number(totalDiscount) || 0, 0),
+    grossRevenue
+  );
+  const totalRevenue = grossRevenue - safeDiscount;
   const grossProfit = totalRevenue - totalCost;
   const marginPct =
     totalRevenue > 0 ? Math.round((grossProfit / totalRevenue) * 100) : 0;
@@ -86,6 +93,7 @@ export function calculateGrossProfit(
 
   return {
     totalRevenue,
+    totalDiscount: safeDiscount,
     totalCost,
     grossProfit,
     marginPct,

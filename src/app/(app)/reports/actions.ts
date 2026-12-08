@@ -49,10 +49,12 @@ export async function sendTodayLineSummaryAction(): Promise<{
 
   let cashSales = 0;
   let transferSales = 0;
+  let totalDiscount = 0;
   const allSaleItems: SaleItem[] = [];
 
   for (const s of completedSales) {
     const total = Number(s.total);
+    totalDiscount += Number(s.discount || 0);
     if (s.payment_method === "cash") cashSales += total;
     else transferSales += total;
     if (s.sale_items) allSaleItems.push(...s.sale_items);
@@ -66,7 +68,7 @@ export async function sendTodayLineSummaryAction(): Promise<{
     else totalExpenses += amt;
   }
 
-  const profit = calculateGrossProfit(allSaleItems);
+  const profit = calculateGrossProfit(allSaleItems, totalDiscount);
   const text = formatDailyLineSummary({
     storeName: settings?.store_name ?? "ร้านเสื้อผ้าของฉัน",
     dateLabel: formatDateTH(`${today}T12:00:00+07:00`),

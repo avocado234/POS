@@ -25,7 +25,7 @@ export default async function ReportsPage() {
       .limit(1000),
     supabase
       .from("sales")
-      .select("id, total, payment_method, created_at, sale_items(*)")
+      .select("id, total, discount, payment_method, created_at, sale_items(*)")
       .eq("status", "completed")
       .order("created_at", { ascending: false })
       .limit(1000),

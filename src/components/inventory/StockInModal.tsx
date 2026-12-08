@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { X, ArrowDownToLine } from "lucide-react";
 import { recordStockInAction } from "@/app/(app)/inventory/actions";
+import { formatBaht } from "@/lib/format";
 import type { PaymentMethod, Product, UserRole } from "@/types/database";
 
 interface StockInModalProps {
@@ -12,9 +13,13 @@ interface StockInModalProps {
 }
 
 export function StockInModal({ product, role, onClose }: StockInModalProps) {
+  const unitCost = Number(product.cost_price ?? 0);
   const [qtyStr, setQtyStr] = useState("10");
   const [recordExpense, setRecordExpense] = useState(role === "owner");
-  const [totalCostStr, setTotalCostStr] = useState("");
+  const [totalCostStr, setTotalCostStr] = useState(() =>
+    unitCost > 0 ? String(10 * unitCost) : ""
+  );
+  const [costManuallyEdited, setCostManuallyEdited] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -92,7 +97,16 @@ export function StockInModal({ product, role, onClose }: StockInModalProps) {
               inputMode="numeric"
               required
               value={qtyStr}
-              onChange={(e) => setQtyStr(e.target.value)}
+              onChange={(e) => {
+                const nextVal = e.target.value;
+                setQtyStr(nextVal);
+                if (!costManuallyEdited && unitCost > 0) {
+                  const nextQty = Math.max(Math.trunc(Number(nextVal) || 0), 0);
+                  setTotalCostStr(
+                    nextQty > 0 ? String(Number((nextQty * unitCost).toFixed(2))) : ""
+                  );
+                }
+              }}
               className="tabular-nums min-h-11 w-full rounded-lg border border-[var(--color-border)] px-3 text-lg font-semibold focus:border-[var(--color-primary)] focus:outline-none"
             />
             <p className="tabular-nums mt-1 text-xs text-[var(--color-muted-foreground)]">
@@ -130,10 +144,19 @@ export function StockInModal({ product, role, onClose }: StockInModalProps) {
                       step="1"
                       inputMode="decimal"
                       value={totalCostStr}
-                      onChange={(e) => setTotalCostStr(e.target.value)}
+                      onChange={(e) => {
+                        setCostManuallyEdited(true);
+                        setTotalCostStr(e.target.value);
+                      }}
                       placeholder="เช่น 1500"
                       className="tabular-nums min-h-11 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-base font-semibold focus:border-[var(--color-primary)] focus:outline-none"
                     />
+                    {unitCost > 0 ? (
+                      <p className="tabular-nums mt-1 text-[11px] text-[var(--color-muted-foreground)]">
+                        คำนวณจากต้นทุน {formatBaht(unitCost)} × {qty} ตัว ={" "}
+                        {formatBaht(qty * unitCost, true)} (แก้ไขยอดจริงได้)
+                      </p>
+                    ) : null}
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <button

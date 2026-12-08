@@ -39,7 +39,7 @@ export function CheckoutSheet({
   onClose,
   onSuccess,
 }: CheckoutSheetProps) {
-  const [discountStr, setDiscountStr] = useState("0");
+  const [discountStr, setDiscountStr] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
   const [qrMode, setQrMode] = useState<"promptpay" | "bank">(
     !promptpayId && bankQrUrl ? "bank" : "promptpay"
@@ -135,6 +135,11 @@ export function CheckoutSheet({
             <p className="tabular-nums mt-1 text-3xl font-bold text-[var(--color-foreground)]">
               {formatBaht(receipt.total, true)}
             </p>
+            {discount > 0 ? (
+              <p className="tabular-nums mt-1 text-xs text-red-600">
+                ลดราคาท้ายบิล: −{formatBaht(discount, true)}
+              </p>
+            ) : null}
             {paymentMethod === "cash" ? (
               <p className="tabular-nums mt-2 rounded-lg bg-slate-100 px-3 py-1.5 text-sm font-medium text-[var(--color-foreground)]">
                 เงินทอน: {formatBaht(receipt.changeAmount, true)}
@@ -239,23 +244,57 @@ export function CheckoutSheet({
                   {formatBaht(subtotal, true)}
                 </span>
               </div>
-              <div className="flex items-center justify-between gap-2">
-                <label
-                  htmlFor="bill-discount"
-                  className="text-[var(--color-muted-foreground)]"
-                >
-                  ส่วนลดท้ายบิล (บาท)
-                </label>
-                <input
-                  id="bill-discount"
-                  type="number"
-                  min={0}
-                  inputMode="decimal"
-                  value={discountStr}
-                  onChange={(e) => setDiscountStr(e.target.value)}
-                  className="tabular-nums h-9 w-28 rounded-lg border border-[var(--color-border)] px-2.5 text-right font-medium focus:border-[var(--color-primary)] focus:outline-none"
-                />
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="bill-discount"
+                    className="font-medium text-[var(--color-foreground)]"
+                  >
+                    ราคาที่ลด / ส่วนลดท้ายบิล (บาท)
+                  </label>
+                  <input
+                    id="bill-discount"
+                    type="number"
+                    min={0}
+                    inputMode="decimal"
+                    placeholder="0"
+                    value={discountStr}
+                    onChange={(e) => setDiscountStr(e.target.value)}
+                    className="tabular-nums h-10 w-32 rounded-lg border border-[var(--color-border)] px-3 text-right text-base font-semibold text-red-600 placeholder:text-slate-400 focus:border-[var(--color-primary)] focus:outline-none"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center justify-end gap-1.5">
+                  {[20, 50, 100].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() =>
+                        setDiscountStr(String(Math.min(preset, subtotal)))
+                      }
+                      className="tabular-nums cursor-pointer rounded-lg border border-[var(--color-border)] bg-slate-50 px-2.5 py-1 text-xs font-medium text-[var(--color-foreground)] hover:bg-slate-100"
+                    >
+                      −฿{preset}
+                    </button>
+                  ))}
+                  {discount > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => setDiscountStr("")}
+                      className="cursor-pointer rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-100"
+                    >
+                      ล้าง
+                    </button>
+                  ) : null}
+                </div>
               </div>
+              {discount > 0 ? (
+                <div className="flex items-center justify-between text-xs text-red-600">
+                  <span>ส่วนลดท้ายบิล</span>
+                  <span className="tabular-nums font-semibold">
+                    −{formatBaht(discount, true)}
+                  </span>
+                </div>
+              ) : null}
               <div className="flex items-center justify-between border-t border-[var(--color-border)] pt-2 text-base font-bold">
                 <span>ยอดสุทธิ</span>
                 <span className="tabular-nums text-lg text-[var(--color-accent)]">

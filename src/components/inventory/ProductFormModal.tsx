@@ -8,7 +8,8 @@ import {
   deleteProductAction,
   upsertProductAction,
 } from "@/app/(app)/inventory/actions";
-import type { Product, UserRole } from "@/types/database";
+import { formatBaht } from "@/lib/format";
+import type { PaymentMethod, Product, UserRole } from "@/types/database";
 
 const COLOR_SWATCHES = [
   "#334155",
@@ -43,6 +44,10 @@ export function ProductFormModal({
       : "0"
   );
   const [initialStock, setInitialStock] = useState("0");
+  const [recordInitialExpense, setRecordInitialExpense] = useState(
+    role === "owner"
+  );
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
   const [lowThreshold, setLowThreshold] = useState(
     product ? String(product.low_stock_threshold) : "5"
   );
@@ -102,6 +107,9 @@ export function ProductFormModal({
         initialStock: isEditing
           ? undefined
           : Math.max(Math.trunc(Number(initialStock) || 0), 0),
+        recordInitialExpense:
+          !isEditing && role === "owner" ? recordInitialExpense : false,
+        paymentMethod,
         lowStockThreshold: Math.max(Math.trunc(Number(lowThreshold) || 0), 0),
         colorTag,
         imageUrl,
@@ -257,6 +265,63 @@ export function ProductFormModal({
                 placeholder="0"
                 className="tabular-nums min-h-11 w-full rounded-lg border border-[var(--color-border)] px-3 text-base focus:border-[var(--color-primary)] focus:outline-none"
               />
+            </div>
+          ) : null}
+
+          {!isEditing &&
+          role === "owner" &&
+          Math.max(Math.trunc(Number(initialStock) || 0), 0) *
+            Math.max(Number(costPrice) || 0, 0) >
+            0 ? (
+            <div className="space-y-2.5 rounded-xl border border-[var(--color-border)] bg-slate-50 p-3.5">
+              <label className="flex cursor-pointer items-center justify-between gap-2">
+                <div>
+                  <span className="block text-sm font-medium text-[var(--color-foreground)]">
+                    บันทึกลงรายจ่ายซื้อสินค้าเข้าร้านอัตโนมัติ
+                  </span>
+                  <span className="tabular-nums text-xs text-[var(--color-muted-foreground)]">
+                    ยอดรายจ่าย ={" "}
+                    {formatBaht(
+                      Math.max(Math.trunc(Number(initialStock) || 0), 0) *
+                        Math.max(Number(costPrice) || 0, 0),
+                      true
+                    )}
+                  </span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={recordInitialExpense}
+                  onChange={(e) => setRecordInitialExpense(e.target.checked)}
+                  className="h-5 w-5 accent-[var(--color-primary)]"
+                />
+              </label>
+
+              {recordInitialExpense ? (
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod("cash")}
+                    className={`min-h-9 cursor-pointer rounded-lg border text-xs font-medium ${
+                      paymentMethod === "cash"
+                        ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
+                        : "border-[var(--color-border)] bg-white"
+                    }`}
+                  >
+                    จ่ายเงินสด
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod("transfer")}
+                    className={`min-h-9 cursor-pointer rounded-lg border text-xs font-medium ${
+                      paymentMethod === "transfer"
+                        ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
+                        : "border-[var(--color-border)] bg-white"
+                    }`}
+                  >
+                    โอนจ่าย
+                  </button>
+                </div>
+              ) : null}
             </div>
           ) : null}
 
