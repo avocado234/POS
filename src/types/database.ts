@@ -1,5 +1,6 @@
 export type UserRole = "owner" | "staff";
 export type PaymentMethod = "cash" | "transfer";
+export type SalePaymentMethod = "cash" | "transfer" | "split";
 export type SaleStatus = "completed" | "voided";
 export type MovementType = "stock_in" | "sale" | "audit_adjust" | "void_return";
 export type TransactionType = "income" | "expense";
@@ -26,6 +27,8 @@ export interface StoreIntegrations {
   id: number;
   line_channel_token: string | null;
   line_target_id: string | null;
+  auto_line_summary_enabled?: boolean;
+  last_auto_summary_at?: string | null;
   updated_at: string;
 }
 
@@ -60,7 +63,9 @@ export interface Sale {
   subtotal: number;
   discount: number;
   total: number;
-  payment_method: PaymentMethod;
+  payment_method: SalePaymentMethod;
+  cash_amount?: number | null;
+  transfer_amount?: number | null;
   cash_received: number | null;
   change_amount: number | null;
   status: SaleStatus;
@@ -80,6 +85,7 @@ export interface StockMovement {
   qty_before: number;
   qty_after: number;
   note: string | null;
+  receipt_path?: string | null;
   reference_sale_id: string | null;
   created_by: string;
   created_at: string;
@@ -93,6 +99,7 @@ export interface Transaction {
   payment_method: PaymentMethod;
   occurred_at: string;
   note: string | null;
+  receipt_path?: string | null;
   reference_sale_id: string | null;
   reference_movement_id: string | null;
   is_auto: boolean;
@@ -123,4 +130,13 @@ export interface CartItem {
   qty: number;
   maxStock: number;
   colorTag: string;
+}
+
+export interface HeldBill {
+  id: string;
+  label: string;
+  items: CartItem[];
+  discount: number;
+  note: string;
+  createdAt: string;
 }

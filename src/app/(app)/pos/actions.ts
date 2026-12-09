@@ -14,8 +14,9 @@ const saleItemSchema = z.object({
 const createSaleSchema = z.object({
   items: z.array(saleItemSchema).min(1, "กรุณาเลือกสินค้าอย่างน้อย 1 รายการ"),
   discount: z.number().min(0),
-  payment_method: z.enum(["cash", "transfer"]),
+  payment_method: z.enum(["cash", "transfer", "split"]),
   cash_received: z.number().min(0).nullable(),
+  transfer_amount: z.number().min(0).nullable().optional(),
   note: z.string().max(200).optional(),
 });
 
@@ -46,8 +47,14 @@ export async function createSaleAction(
     p_discount: parsed.data.discount,
     p_payment_method: parsed.data.payment_method,
     p_cash_received:
-      parsed.data.payment_method === "cash" ? parsed.data.cash_received : null,
+      parsed.data.payment_method === "transfer"
+        ? null
+        : parsed.data.cash_received,
     p_note: parsed.data.note ?? null,
+    p_transfer_amount:
+      parsed.data.payment_method === "split"
+        ? (parsed.data.transfer_amount ?? null)
+        : null,
   });
 
   if (error) {

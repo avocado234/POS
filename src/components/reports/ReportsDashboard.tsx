@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { Check, Copy, Download, Send } from "lucide-react";
+import Link from "next/link";
+import { Check, Copy, Download, Package, Send } from "lucide-react";
 import { CashflowBarChart } from "@/components/reports/CashflowBarChart";
 import { sendTodayLineSummaryAction } from "@/app/(app)/reports/actions";
 import {
@@ -14,7 +15,9 @@ import {
   resolvePeriodRange,
   type ReportPeriod,
 } from "@/lib/date-filter";
+import type { InventoryValuation } from "@/lib/inventory-metrics";
 import { buildReportCsv } from "@/lib/report-csv";
+import { getSalePaymentBreakdown } from "@/lib/shift-window";
 import { formatBaht, formatDateTH } from "@/lib/format";
 import type { Sale, SaleItem, Transaction } from "@/types/database";
 
@@ -24,6 +27,8 @@ interface ReportsDashboardProps {
   todayDate: string;
   storeName: string;
   lineConfigured: boolean;
+  inventoryValuation: InventoryValuation;
+  deadStockCount: number;
 }
 
 export function ReportsDashboard({
@@ -32,6 +37,8 @@ export function ReportsDashboard({
   todayDate,
   storeName,
   lineConfigured,
+  inventoryValuation,
+  deadStockCount,
 }: ReportsDashboardProps) {
   const [period, setPeriod] = useState<ReportPeriod>("7d");
   const [customStart, setCustomStart] = useState(todayDate);
@@ -123,9 +130,10 @@ export function ReportsDashboard({
     let todayDiscount = 0;
     const todayItems: SaleItem[] = [];
     for (const s of todaySales) {
+      const breakdown = getSalePaymentBreakdown(s);
       todayDiscount += Number(s.discount || 0);
-      if (s.payment_method === "cash") cashSales += Number(s.total);
-      else transferSales += Number(s.total);
+      cashSales += breakdown.cash;
+      transferSales += breakdown.transfer;
       if (s.sale_items) todayItems.push(...s.sale_items);
     }
 
@@ -415,6 +423,31 @@ export function ReportsDashboard({
           )}
         </section>
       </div>
+
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--color-border)] bg-white p-4">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-[var(--color-primary)]">
+            <Package className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="text-xs text-[var(--color-muted-foreground)]">
+              มูลค่าสต็อกคงเหลือ (ทุน) · {inventoryValuation.totalUnits.toLocaleString()} ตัว
+            </p>
+            <p className="tabular-nums text-base font-bold text-[var(--color-foreground)]">
+              {formatBaht(inventoryValuation.totalCostValue)}
+              <span className="ml-2 text-xs font-medium text-amber-700">
+                · ค้างสต็อก &gt;30 วัน {deadStockCount} รายการ
+              </span>
+            </p>
+          </div>
+        </div>
+        <Link
+          href="/inventory"
+          className="inline-flex min-h-9 items-center rounded-lg border border-[var(--color-border)] bg-slate-50 px-3 text-xs font-medium text-[var(--color-foreground)] hover:bg-slate-100"
+        >
+          ดูหน้าเช็คของ
+        </Link>
+      </section>
     </div>
   );
 }

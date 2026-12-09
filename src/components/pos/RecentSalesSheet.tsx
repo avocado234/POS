@@ -85,7 +85,11 @@ export function RecentSalesSheet({
                         {formatBaht(Number(sale.total), true)}
                       </p>
                       <p className="text-[11px] text-[var(--color-muted-foreground)]">
-                        {sale.payment_method === "cash" ? "เงินสด" : "โอน/พร้อมเพย์"}
+                        {sale.payment_method === "cash"
+                          ? "เงินสด"
+                          : sale.payment_method === "split"
+                            ? `จ่ายผสม (สด ${formatBaht(Number(sale.cash_amount ?? 0))} / โอน ${formatBaht(Number(sale.transfer_amount ?? 0))})`
+                            : "โอน/พร้อมเพย์"}
                       </p>
                     </div>
                   </div>

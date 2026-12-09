@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/daily-line-summary",
+      "schedule": "0 22 * * *"
+    }
+  ]
+}

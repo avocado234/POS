@@ -11,14 +11,17 @@ import {
   QrCode,
   CheckCircle2,
   Trash2,
+  Split,
 } from "lucide-react";
 import { PromptPayQr } from "@/components/PromptPayQr";
 import { createSaleAction } from "@/app/(app)/pos/actions";
 import { formatBaht } from "@/lib/format";
-import type { CartItem, PaymentMethod } from "@/types/database";
+import type { CartItem, SalePaymentMethod } from "@/types/database";
 
 interface CheckoutSheetProps {
   items: CartItem[];
+  initialDiscount?: number;
+  initialNote?: string;
   promptpayId: string | null;
   promptpayName: string | null;
   bankQrUrl: string | null;
@@ -31,6 +34,8 @@ interface CheckoutSheetProps {
 
 export function CheckoutSheet({
   items,
+  initialDiscount = 0,
+  initialNote = "",
   promptpayId,
   promptpayName,
   bankQrUrl,
@@ -40,17 +45,22 @@ export function CheckoutSheet({
   onClose,
   onSuccess,
 }: CheckoutSheetProps) {
-  const [discountStr, setDiscountStr] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
+  const [discountStr, setDiscountStr] = useState(
+    initialDiscount > 0 ? String(initialDiscount) : ""
+  );
+  const [paymentMethod, setPaymentMethod] = useState<SalePaymentMethod>("cash");
   const [qrMode, setQrMode] = useState<"promptpay" | "bank">(
     !promptpayId && bankQrUrl ? "bank" : "promptpay"
   );
+  const [transferAmountStr, setTransferAmountStr] = useState("");
   const [cashReceivedStr, setCashReceivedStr] = useState("");
-  const [note, setNote] = useState("");
+  const [note, setNote] = useState(initialNote);
   const [error, setError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<{
     receiptNo: string;
     total: number;
+    cashAmount: number;
+    transferAmount: number;
     changeAmount: number;
   } | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -61,15 +71,39 @@ export function CheckoutSheet({
   );
   const discount = Math.min(Math.max(Number(discountStr) || 0, 0), subtotal);
   const total = Math.max(subtotal - discount, 0);
+  const transferAmount =
+    paymentMethod === "split"
+      ? Math.min(Math.max(Number(transferAmountStr) || 0, 0), total)
+      : paymentMethod === "transfer"
+        ? total
+        : 0;
+  const cashDue =
+    paymentMethod === "split"
+      ? Math.max(total - transferAmount, 0)
+      : paymentMethod === "cash"
+        ? total
+        : 0;
   const cashReceived = Number(cashReceivedStr) || 0;
   const changeAmount =
-    paymentMethod === "cash" ? Math.max(cashReceived - total, 0) : 0;
+    paymentMethod === "cash" || paymentMethod === "split"
+      ? Math.max(cashReceived - cashDue, 0)
+      : 0;
 
   function handleConfirm() {
     setError(null);
     if (paymentMethod === "cash" && cashReceived < total) {
       setError("ยอดเงินสดที่รับมาน้อยกว่ายอดชำระ");
       return;
+    }
+    if (paymentMethod === "split") {
+      if (transferAmount <= 0 || transferAmount >= total) {
+        setError("ยอดโอนสำหรับจ่ายผสมต้องมากกว่า 0 และน้อยกว่ายอดสุทธิ");
+        return;
+      }
+      if (cashReceived < cashDue) {
+        setError("ยอดเงินสดที่รับมาน้อยกว่าส่วนเงินสดที่ต้องจ่าย");
+        return;
+      }
     }
 
     startTransition(async () => {
@@ -81,7 +115,8 @@ export function CheckoutSheet({
         })),
         discount,
         payment_method: paymentMethod,
-        cash_received: paymentMethod === "cash" ? cashReceived : null,
+        cash_received: paymentMethod === "transfer" ? null : cashReceived,
+        transfer_amount: paymentMethod === "split" ? transferAmount : null,
         note: note.trim() || undefined,
       });
 
@@ -93,6 +128,8 @@ export function CheckoutSheet({
       setReceipt({
         receiptNo: res.receiptNo ?? "",
         total: res.total ?? total,
+        cashAmount: cashDue,
+        transferAmount,
         changeAmount: res.changeAmount ?? 0,
       });
     });
@@ -145,6 +182,16 @@ export function CheckoutSheet({
               <p className="tabular-nums mt-2 rounded-lg bg-slate-100 px-3 py-1.5 text-sm font-medium text-[var(--color-foreground)]">
                 เงินทอน: {formatBaht(receipt.changeAmount, true)}
               </p>
+            ) : paymentMethod === "split" ? (
+              <div className="mt-2 space-y-1 text-sm">
+                <p className="tabular-nums text-emerald-700">
+                  โอน {formatBaht(receipt.transferAmount, true)} + เงินสด{" "}
+                  {formatBaht(receipt.cashAmount, true)}
+                </p>
+                <p className="tabular-nums rounded-lg bg-slate-100 px-3 py-1.5 font-medium text-[var(--color-foreground)]">
+                  เงินทอน: {formatBaht(receipt.changeAmount, true)}
+                </p>
+              </div>
             ) : (
               <p className="mt-2 text-sm text-emerald-700">
                 ชำระผ่านโอนเงิน / พร้อมเพย์เรียบร้อยแล้ว
@@ -308,11 +355,11 @@ export function CheckoutSheet({
               <span className="mb-2 block text-xs font-medium text-[var(--color-muted-foreground)]">
                 วิธีชำระเงิน
               </span>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-3 gap-2">
                 <button
                   type="button"
                   onClick={() => setPaymentMethod("cash")}
-                  className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border text-sm font-medium transition-colors ${
+                  className={`flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border text-xs font-medium transition-colors sm:text-sm ${
                     paymentMethod === "cash"
                       ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
                       : "border-[var(--color-border)] bg-white text-[var(--color-foreground)] hover:bg-slate-50"
@@ -324,19 +371,178 @@ export function CheckoutSheet({
                 <button
                   type="button"
                   onClick={() => setPaymentMethod("transfer")}
-                  className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border text-sm font-medium transition-colors ${
+                  className={`flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border text-xs font-medium transition-colors sm:text-sm ${
                     paymentMethod === "transfer"
                       ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
                       : "border-[var(--color-border)] bg-white text-[var(--color-foreground)] hover:bg-slate-50"
                   }`}
                 >
                   <QrCode className="h-4 w-4" />
-                  <span>โอน / พร้อมเพย์</span>
+                  <span>โอน / QR</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod("split")}
+                  className={`flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border text-xs font-medium transition-colors sm:text-sm ${
+                    paymentMethod === "split"
+                      ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
+                      : "border-[var(--color-border)] bg-white text-[var(--color-foreground)] hover:bg-slate-50"
+                  }`}
+                >
+                  <Split className="h-4 w-4" />
+                  <span>จ่ายผสม</span>
                 </button>
               </div>
             </div>
 
-            {paymentMethod === "cash" ? (
+            {paymentMethod === "split" ? (
+              <div className="space-y-3 rounded-xl border border-[var(--color-border)] bg-slate-50 p-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="split-transfer-amount"
+                    className="text-xs font-medium text-[var(--color-foreground)]"
+                  >
+                    ยอดโอน (บาท)
+                  </label>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setTransferAmountStr(String(Math.floor(total / 2)))
+                      }
+                      className="cursor-pointer rounded-lg border border-[var(--color-border)] bg-white px-2.5 py-1 text-xs font-medium hover:bg-slate-100"
+                    >
+                      ครึ่งหนึ่ง
+                    </button>
+                    <input
+                      id="split-transfer-amount"
+                      type="number"
+                      min={1}
+                      max={Math.max(total - 1, 1)}
+                      step="1"
+                      inputMode="decimal"
+                      placeholder="0"
+                      value={transferAmountStr}
+                      onChange={(e) => setTransferAmountStr(e.target.value)}
+                      className="tabular-nums h-10 w-28 rounded-lg border border-[var(--color-border)] bg-white px-2.5 text-right text-base font-semibold focus:border-[var(--color-primary)] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between rounded-lg bg-white px-3 py-2 text-xs">
+                  <span className="text-[var(--color-muted-foreground)]">
+                    โอน{" "}
+                    <strong className="tabular-nums text-[var(--color-foreground)]">
+                      {formatBaht(transferAmount, true)}
+                    </strong>
+                  </span>
+                  <span className="text-[var(--color-muted-foreground)]">
+                    เงินสดที่ต้องจ่าย{" "}
+                    <strong className="tabular-nums text-emerald-700">
+                      {formatBaht(cashDue, true)}
+                    </strong>
+                  </span>
+                </div>
+
+                {transferAmount > 0 ? (
+                  <div className="space-y-2">
+                    {bankQrUrl ? (
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setQrMode("promptpay")}
+                          className={`min-h-9 cursor-pointer rounded-lg border text-xs font-medium transition-colors ${
+                            qrMode === "promptpay"
+                              ? "border-[var(--color-primary)] bg-slate-900 text-white"
+                              : "border-[var(--color-border)] bg-white text-[var(--color-foreground)]"
+                          }`}
+                        >
+                          พร้อมเพย์ (ฝังยอด)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setQrMode("bank")}
+                          className={`min-h-9 cursor-pointer rounded-lg border text-xs font-medium transition-colors ${
+                            qrMode === "bank"
+                              ? "border-[var(--color-primary)] bg-slate-900 text-white"
+                              : "border-[var(--color-border)] bg-white text-[var(--color-foreground)]"
+                          }`}
+                        >
+                          QR ธนาคารร้าน
+                        </button>
+                      </div>
+                    ) : null}
+
+                    {qrMode === "bank" && bankQrUrl ? (
+                      <div className="flex flex-col items-center rounded-xl border border-[var(--color-border)] bg-white p-3">
+                        <Image
+                          src={bankQrUrl}
+                          alt="QR ธนาคารสำหรับรับโอนเงิน"
+                          width={180}
+                          height={180}
+                          className="max-h-44 w-auto rounded-lg object-contain"
+                        />
+                        <p className="tabular-nums mt-1.5 text-sm font-bold text-[var(--color-foreground)]">
+                          ยอดโอน {formatBaht(transferAmount, true)}
+                        </p>
+                      </div>
+                    ) : (
+                      <PromptPayQr
+                        promptpayId={promptpayId}
+                        accountName={promptpayName}
+                        amount={transferAmount}
+                      />
+                    )}
+                  </div>
+                ) : null}
+
+                <div className="space-y-2 border-t border-[var(--color-border)] pt-2.5">
+                  <label
+                    htmlFor="cash-received"
+                    className="block text-xs font-medium text-[var(--color-muted-foreground)]"
+                  >
+                    รับเงินสดมา (บาท)
+                  </label>
+                  <input
+                    id="cash-received"
+                    type="number"
+                    min={0}
+                    inputMode="decimal"
+                    placeholder={String(cashDue)}
+                    value={cashReceivedStr}
+                    onChange={(e) => setCashReceivedStr(e.target.value)}
+                    className="tabular-nums min-h-11 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-right text-lg font-semibold focus:border-[var(--color-primary)] focus:outline-none"
+                  />
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setCashReceivedStr(String(cashDue))}
+                      className="cursor-pointer rounded-lg border border-[var(--color-border)] bg-white px-3 py-1.5 text-xs font-medium hover:bg-slate-100"
+                    >
+                      พอดี ({formatBaht(cashDue)})
+                    </button>
+                    {[100, 500, 1000].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setCashReceivedStr(String(preset))}
+                        className="tabular-nums cursor-pointer rounded-lg border border-[var(--color-border)] bg-white px-3 py-1.5 text-xs font-medium hover:bg-slate-100"
+                      >
+                        ฿{preset.toLocaleString()}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex items-center justify-between pt-1 text-sm">
+                    <span className="text-[var(--color-muted-foreground)]">
+                      เงินทอน
+                    </span>
+                    <span className="tabular-nums text-base font-bold text-[var(--color-foreground)]">
+                      {formatBaht(changeAmount, true)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ) : paymentMethod === "cash" ? (
               <div className="space-y-2.5 rounded-xl border border-[var(--color-border)] bg-slate-50 p-3.5">
                 <label
                   htmlFor="cash-received"

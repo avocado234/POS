@@ -7,6 +7,7 @@ import {
 } from "@/lib/daily-summary";
 import { formatDateTH, getBangkokDateStr, toBangkokDayRange } from "@/lib/format";
 import { pushLineMessage } from "@/lib/line";
+import { getSalePaymentBreakdown } from "@/lib/shift-window";
 import { createClient } from "@/lib/supabase/server";
 import type { Sale, SaleItem, Transaction } from "@/types/database";
 
@@ -53,10 +54,10 @@ export async function sendTodayLineSummaryAction(): Promise<{
   const allSaleItems: SaleItem[] = [];
 
   for (const s of completedSales) {
-    const total = Number(s.total);
+    const breakdown = getSalePaymentBreakdown(s);
     totalDiscount += Number(s.discount || 0);
-    if (s.payment_method === "cash") cashSales += total;
-    else transferSales += total;
+    cashSales += breakdown.cash;
+    transferSales += breakdown.transfer;
     if (s.sale_items) allSaleItems.push(...s.sale_items);
   }
 

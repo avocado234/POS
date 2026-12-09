@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { PromptPayQr } from "@/components/PromptPayQr";
+import { formatDateTimeTH } from "@/lib/format";
 import {
   createUserAccountAction,
   resetUserPasswordAction,
@@ -71,6 +72,9 @@ export function SettingsView({
   );
   const [lineTargetId, setLineTargetId] = useState(
     storeIntegrations?.line_target_id ?? ""
+  );
+  const [autoLineSummaryEnabled, setAutoLineSummaryEnabled] = useState(
+    Boolean(storeIntegrations?.auto_line_summary_enabled)
   );
   const [lineMsg, setLineMsg] = useState<string | null>(null);
   const [lineErr, setLineErr] = useState<string | null>(null);
@@ -152,6 +156,7 @@ export function SettingsView({
       const res = await updateLineSettingsAction({
         lineChannelToken: lineToken,
         lineTargetId,
+        autoLineSummaryEnabled,
       });
       if (!res.ok) {
         setLineErr(res.error ?? "บันทึกการตั้งค่า LINE ไม่สำเร็จ");
@@ -442,6 +447,26 @@ export function SettingsView({
                   className="min-h-10 w-full rounded-lg border border-[var(--color-border)] px-3 text-xs focus:border-[var(--color-primary)] focus:outline-none"
                 />
               </div>
+
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-[var(--color-border)] bg-slate-50 p-3">
+                <input
+                  type="checkbox"
+                  checked={autoLineSummaryEnabled}
+                  onChange={(e) => setAutoLineSummaryEnabled(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[var(--color-primary)]"
+                />
+                <span className="text-xs">
+                  <span className="block font-semibold text-[var(--color-foreground)]">
+                    ส่งสรุปยอดขายอัตโนมัติทุกวันเวลา 05:00 น.
+                  </span>
+                  <span className="block text-[11px] text-[var(--color-muted-foreground)]">
+                    สรุปรอบขาย 17:00 – 05:00 น. (ข้ามวันที่ไม่มีบิลขาย)
+                    {storeIntegrations?.last_auto_summary_at
+                      ? ` · ส่งล่าสุด ${formatDateTimeTH(storeIntegrations.last_auto_summary_at)}`
+                      : ""}
+                  </span>
+                </span>
+              </label>
 
               {lineErr ? (
                 <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-[var(--color-destructive)]">

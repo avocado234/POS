@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
@@ -14,15 +14,30 @@ import {
   Plus,
   Trash2,
   X,
+  PauseCircle,
+  Clock,
 } from "lucide-react";
+import { ModalSheet } from "@/components/ui/ModalSheet";
+import {
+  addHeldBill,
+  getHeldBillsServerSnapshot,
+  loadHeldBillsFromStorage,
+  reconcileHeldBillItems,
+  removeHeldBill,
+  saveHeldBillsToStorage,
+  subscribeHeldBills,
+} from "@/lib/held-bills";
 import { formatBaht } from "@/lib/format";
-import type { CartItem, Product, Sale, UserRole } from "@/types/database";
+import type { CartItem, HeldBill, Product, Sale, UserRole } from "@/types/database";
 
 const CheckoutSheet = dynamic(() =>
   import("@/components/pos/CheckoutSheet").then((m) => m.CheckoutSheet)
 );
 const RecentSalesSheet = dynamic(() =>
   import("@/components/pos/RecentSalesSheet").then((m) => m.RecentSalesSheet)
+);
+const HeldBillsSheet = dynamic(() =>
+  import("@/components/pos/HeldBillsSheet").then((m) => m.HeldBillsSheet)
 );
 
 interface PosWorkspaceProps {
@@ -46,6 +61,18 @@ export function PosWorkspace({
   const [cart, setCart] = useState<CartItem[]>([]);
   const [showCheckout, setShowCheckout] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
+  const [showHeldBills, setShowHeldBills] = useState(false);
+  const [showHoldPrompt, setShowHoldPrompt] = useState(false);
+  const [holdLabel, setHoldLabel] = useState("");
+  const [holdWarnings, setHoldWarnings] = useState<string[]>([]);
+  const [restoredDiscount, setRestoredDiscount] = useState(0);
+  const [restoredNote, setRestoredNote] = useState("");
+
+  const heldBills = useSyncExternalStore(
+    subscribeHeldBills,
+    loadHeldBillsFromStorage,
+    getHeldBillsServerSnapshot
+  );
 
   const filteredProducts = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -111,6 +138,37 @@ export function PosWorkspace({
     setCart((prev) => prev.filter((i) => i.productId !== productId));
   }
 
+  function handleConfirmHold(e: React.FormEvent) {
+    e.preventDefault();
+    if (cart.length === 0) return;
+    const next = addHeldBill(heldBills, {
+      label: holdLabel,
+      items: cart,
+      discount: restoredDiscount,
+      note: restoredNote,
+    });
+    saveHeldBillsToStorage(next);
+    setCart([]);
+    setHoldLabel("");
+    setRestoredDiscount(0);
+    setRestoredNote("");
+    setShowHoldPrompt(false);
+  }
+
+  function handleRestoreHeldBill(bill: HeldBill) {
+    const { restored, warnings } = reconcileHeldBillItems(bill.items, products);
+    setCart(restored);
+    setRestoredDiscount(bill.discount || 0);
+    setRestoredNote(bill.note || "");
+    setHoldWarnings(warnings);
+    saveHeldBillsToStorage(removeHeldBill(heldBills, bill.id));
+    setShowHeldBills(false);
+  }
+
+  function handleDeleteHeldBill(billId: string) {
+    saveHeldBillsToStorage(removeHeldBill(heldBills, billId));
+  }
+
   return (
     <div className="space-y-4 pb-16">
       <div className="flex items-center justify-between gap-2">
@@ -122,15 +180,47 @@ export function PosWorkspace({
             แตะที่รายการเสื้อผ้าเพื่อเพิ่มลงบิล
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setShowHistory(true)}
-          className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-white px-3 text-xs font-medium text-[var(--color-foreground)] hover:bg-slate-50"
-        >
-          <Receipt className="h-4 w-4 text-[var(--color-primary)]" />
-          <span>บิลวันนี้ ({todaySales.length})</span>
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setShowHeldBills(true)}
+            className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition-colors ${
+              heldBills.length > 0
+                ? "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
+                : "border-[var(--color-border)] bg-white text-[var(--color-foreground)] hover:bg-slate-50"
+            }`}
+          >
+            <Clock className="h-4 w-4" />
+            <span>บิลพัก ({heldBills.length})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowHistory(true)}
+            className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-white px-3 text-xs font-medium text-[var(--color-foreground)] hover:bg-slate-50"
+          >
+            <Receipt className="h-4 w-4 text-[var(--color-primary)]" />
+            <span>บิลวันนี้ ({todaySales.length})</span>
+          </button>
+        </div>
       </div>
+
+      {holdWarnings.length > 0 ? (
+        <div className="flex items-start justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
+          <div className="space-y-0.5">
+            {holdWarnings.map((msg) => (
+              <p key={msg}>{msg}</p>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => setHoldWarnings([])}
+            aria-label="ปิดการแจ้งเตือน"
+            className="cursor-pointer p-0.5 text-amber-700 hover:text-amber-950"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      ) : null}
 
       <div className="relative">
         <Search
@@ -286,11 +376,24 @@ export function PosWorkspace({
         <div className="animate-pop-in fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-20 mx-auto flex max-w-4xl items-center gap-2 px-4">
           <button
             type="button"
-            onClick={() => setCart([])}
+            onClick={() => {
+              setCart([]);
+              setRestoredDiscount(0);
+              setRestoredNote("");
+            }}
             aria-label="ล้างรายการที่เลือกทั้งหมด"
-            className="flex h-13 w-13 shrink-0 cursor-pointer items-center justify-center rounded-2xl border border-red-200 bg-white text-[var(--color-destructive)] shadow-sm transition-colors hover:bg-red-50"
+            className="flex h-13 w-12 shrink-0 cursor-pointer items-center justify-center rounded-2xl border border-red-200 bg-white text-[var(--color-destructive)] shadow-sm transition-colors hover:bg-red-50"
           >
             <X className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowHoldPrompt(true)}
+            aria-label="พักบิลนี้ไว้ก่อน"
+            className="flex h-13 shrink-0 cursor-pointer items-center gap-1 rounded-2xl border border-[var(--color-border)] bg-white px-3 text-xs font-semibold text-[var(--color-foreground)] shadow-sm transition-colors hover:bg-slate-50"
+          >
+            <PauseCircle className="h-4 w-4 text-amber-600" />
+            <span>พักบิล</span>
           </button>
           <button
             type="button"
@@ -318,6 +421,8 @@ export function PosWorkspace({
       {showCheckout ? (
         <CheckoutSheet
           items={cart}
+          initialDiscount={restoredDiscount}
+          initialNote={restoredNote}
           promptpayId={promptpayId}
           promptpayName={promptpayName}
           bankQrUrl={bankQrUrl}
@@ -325,7 +430,11 @@ export function PosWorkspace({
           onUpdatePrice={updatePrice}
           onRemoveItem={removeItem}
           onClose={() => setShowCheckout(false)}
-          onSuccess={() => setCart([])}
+          onSuccess={() => {
+            setCart([]);
+            setRestoredDiscount(0);
+            setRestoredNote("");
+          }}
         />
       ) : null}
 
@@ -335,6 +444,61 @@ export function PosWorkspace({
           role={role}
           onClose={() => setShowHistory(false)}
         />
+      ) : null}
+
+      {showHeldBills ? (
+        <HeldBillsSheet
+          bills={heldBills}
+          onRestore={handleRestoreHeldBill}
+          onDelete={handleDeleteHeldBill}
+          onClose={() => setShowHeldBills(false)}
+        />
+      ) : null}
+
+      {showHoldPrompt ? (
+        <ModalSheet
+          title="พักบิลนี้ไว้ก่อน"
+          maxWidth="md"
+          onClose={() => setShowHoldPrompt(false)}
+        >
+          <form onSubmit={handleConfirmHold} className="space-y-4">
+            <p className="text-xs text-[var(--color-muted-foreground)]">
+              พักรายการ {totalCount} ตัว ({formatBaht(totalAmount, true)}) เพื่อรับคิวถัดไปก่อน
+            </p>
+            <div>
+              <label
+                htmlFor="hold-bill-label"
+                className="mb-1 block text-xs font-medium text-[var(--color-muted-foreground)]"
+              >
+                ชื่อจำบิล (ไม่บังคับ)
+              </label>
+              <input
+                id="hold-bill-label"
+                type="text"
+                value={holdLabel}
+                onChange={(e) => setHoldLabel(e.target.value)}
+                placeholder="เช่น พี่เสื้อฟ้า, ลองชุดอยู่"
+                autoFocus
+                className="min-h-11 w-full rounded-xl border border-[var(--color-border)] bg-white px-3 text-sm focus:border-[var(--color-primary)] focus:outline-none"
+              />
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setShowHoldPrompt(false)}
+                className="min-h-11 flex-1 cursor-pointer rounded-xl border border-[var(--color-border)] bg-white text-sm font-medium hover:bg-slate-50"
+              >
+                ยกเลิก
+              </button>
+              <button
+                type="submit"
+                className="min-h-11 flex-1 cursor-pointer rounded-xl bg-[var(--color-primary)] text-sm font-semibold text-white hover:bg-slate-800"
+              >
+                ยืนยันพักบิล
+              </button>
+            </div>
+          </form>
+        </ModalSheet>
       ) : null}
     </div>
   );

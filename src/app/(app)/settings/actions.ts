@@ -73,6 +73,7 @@ export async function updateStoreSettingsAction(
 const lineSettingsSchema = z.object({
   lineChannelToken: z.string().trim().max(500),
   lineTargetId: z.string().trim().max(120),
+  autoLineSummaryEnabled: z.boolean().optional(),
 });
 
 export async function updateLineSettingsAction(
@@ -90,6 +91,7 @@ export async function updateLineSettingsAction(
     id: 1,
     line_channel_token: parsed.data.lineChannelToken || null,
     line_target_id: parsed.data.lineTargetId || null,
+    auto_line_summary_enabled: parsed.data.autoLineSummaryEnabled ?? false,
     updated_at: new Date().toISOString(),
   });
 

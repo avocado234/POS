@@ -1,9 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
+import Image from "next/image";
+import { Upload, X } from "lucide-react";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import { createTransactionAction } from "@/app/(app)/cashflow/actions";
 import { getBangkokDateStr } from "@/lib/format";
+import { compressImageFile } from "@/lib/image-compress";
+import { createClient } from "@/lib/supabase/client";
 import type { PaymentMethod, TransactionType } from "@/types/database";
 
 const EXPENSE_CATEGORIES = [
@@ -33,8 +37,62 @@ export function TransactionFormModal({ onClose }: TransactionFormModalProps) {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
   const [dateStr, setDateStr] = useState(() => getBangkokDateStr());
   const [note, setNote] = useState("");
+  const [receiptPath, setReceiptPath] = useState<string | null>(null);
+  const [receiptPreview, setReceiptPreview] = useState<string | null>(null);
+  const [uploadingReceipt, setUploadingReceipt] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  useEffect(() => {
+    return () => {
+      if (receiptPreview) {
+        URL.revokeObjectURL(receiptPreview);
+      }
+    };
+  }, [receiptPreview]);
+
+  async function handleReceiptUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      setError("รูปบิลต้องมีขนาดไม่เกิน 10MB");
+      return;
+    }
+
+    setError(null);
+    setUploadingReceipt(true);
+    try {
+      const compressed = await compressImageFile(file, 1200, 0.75);
+      const filePath = `receipts/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+      const supabase = createClient();
+      const { error: uploadError } = await supabase.storage
+        .from("expense-receipts")
+        .upload(filePath, compressed, { contentType: "image/jpeg" });
+
+      if (uploadError) {
+        setError(`อัปโหลดรูปบิลไม่สำเร็จ: ${uploadError.message}`);
+        return;
+      }
+
+      if (receiptPreview) {
+        URL.revokeObjectURL(receiptPreview);
+      }
+      setReceiptPath(filePath);
+      setReceiptPreview(URL.createObjectURL(compressed));
+    } catch {
+      setError("เกิดข้อผิดพลาดระหว่างอัปโหลดรูปบิล");
+    } finally {
+      setUploadingReceipt(false);
+    }
+  }
+
+  function handleClearReceipt() {
+    if (receiptPreview) {
+      URL.revokeObjectURL(receiptPreview);
+    }
+    setReceiptPath(null);
+    setReceiptPreview(null);
+  }
 
   const categories =
     type === "expense" ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
@@ -63,6 +121,7 @@ export function TransactionFormModal({ onClose }: TransactionFormModalProps) {
         paymentMethod,
         occurredAt: dateStr,
         note: note.trim() || undefined,
+        receiptPath: type === "expense" ? receiptPath : null,
       });
 
       if (!res.ok) {
@@ -200,6 +259,48 @@ export function TransactionFormModal({ onClose }: TransactionFormModalProps) {
             />
           </div>
 
+          {type === "expense" ? (
+            <div className="rounded-xl border border-[var(--color-border)] bg-slate-50 p-3">
+              <span className="mb-1.5 block text-xs font-medium text-[var(--color-foreground)]">
+                แนบรูปบิล / ใบเสร็จ (ไม่บังคับ · เฉพาะเจ้าของร้าน)
+              </span>
+              {receiptPreview ? (
+                <div className="flex items-center gap-3">
+                  <Image
+                    src={receiptPreview}
+                    alt="ตัวอย่างรูปบิล"
+                    width={64}
+                    height={64}
+                    unoptimized
+                    className="h-16 w-16 rounded-lg border border-[var(--color-border)] bg-white object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleClearReceipt}
+                    className="inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 text-xs font-medium text-[var(--color-destructive)] hover:bg-red-50"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                    <span>ลบรูป</span>
+                  </button>
+                </div>
+              ) : (
+                <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-[var(--color-border)] bg-white px-3 text-xs font-medium hover:bg-slate-100">
+                  <Upload className="h-4 w-4" />
+                  <span>
+                    {uploadingReceipt ? "กำลังย่อและอัปโหลด..." : "ถ่าย / เลือกรูปบิล"}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleReceiptUpload}
+                    disabled={uploadingReceipt}
+                    className="sr-only"
+                  />
+                </label>
+              )}
+            </div>
+          ) : null}
+
           {error ? (
             <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-[var(--color-destructive)]">
               {error}
@@ -208,7 +309,7 @@ export function TransactionFormModal({ onClose }: TransactionFormModalProps) {
 
           <button
             type="submit"
-            disabled={isPending}
+            disabled={isPending || uploadingReceipt}
             className="min-h-12 w-full cursor-pointer rounded-xl bg-[var(--color-primary)] font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
           >
             {isPending ? "กำลังบันทึก..." : "บันทึกรายการ"}

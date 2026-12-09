@@ -58,7 +58,9 @@ create table if not exists public.sales (
   subtotal numeric(12,2) not null check (subtotal >= 0),
   discount numeric(12,2) not null default 0 check (discount >= 0),
   total numeric(12,2) not null check (total >= 0),
-  payment_method text not null check (payment_method in ('cash', 'transfer')),
+  payment_method text not null check (payment_method in ('cash', 'transfer', 'split')),
+  cash_amount numeric(12,2) check (cash_amount >= 0),
+  transfer_amount numeric(12,2) check (transfer_amount >= 0),
   cash_received numeric(12,2),
   change_amount numeric(12,2),
   status text not null default 'completed' check (status in ('completed', 'voided')),
@@ -88,6 +90,7 @@ create table if not exists public.stock_movements (
   qty_before integer not null,
   qty_after integer not null,
   note text,
+  receipt_path text,
   reference_sale_id uuid references public.sales(id) on delete set null,
   created_by uuid not null references public.profiles(id),
   created_at timestamptz not null default now()
@@ -101,6 +104,7 @@ create table if not exists public.transactions (
   payment_method text not null check (payment_method in ('cash', 'transfer')),
   occurred_at timestamptz not null default now(),
   note text,
+  receipt_path text,
   reference_sale_id uuid references public.sales(id) on delete set null,
   reference_movement_id uuid references public.stock_movements(id) on delete set null,
   is_auto boolean not null default false,
@@ -114,6 +118,8 @@ create table if not exists public.store_integrations (
   id smallint primary key default 1 check (id = 1),
   line_channel_token text,
   line_target_id text,
+  auto_line_summary_enabled boolean not null default false,
+  last_auto_summary_at timestamptz,
   updated_at timestamptz not null default now()
 );
 
@@ -191,6 +197,7 @@ create index if not exists idx_sales_sold_by on public.sales (sold_by);
 create index if not exists idx_sale_items_sale_id on public.sale_items (sale_id);
 create index if not exists idx_sale_items_product_id on public.sale_items (product_id);
 create index if not exists idx_stock_movements_product_created on public.stock_movements (product_id, created_at desc);
+create index if not exists idx_stock_movements_type_created on public.stock_movements (type, created_at desc);
 create index if not exists idx_stock_movements_sale on public.stock_movements (reference_sale_id);
 create index if not exists idx_transactions_occurred_at on public.transactions (occurred_at desc);
 create index if not exists idx_transactions_type_occurred on public.transactions (type, occurred_at desc);
@@ -342,7 +349,8 @@ create or replace function public.create_pos_sale(
   p_discount numeric,
   p_payment_method text,
   p_cash_received numeric default null,
-  p_note text default null
+  p_note text default null,
+  p_transfer_amount numeric default null
 )
 returns jsonb
 language plpgsql
@@ -356,6 +364,9 @@ declare
   v_subtotal numeric(12,2) := 0;
   v_discount numeric(12,2) := greatest(coalesce(p_discount, 0), 0);
   v_total numeric(12,2);
+  v_cash_amount numeric(12,2) := 0;
+  v_transfer_amount numeric(12,2) := 0;
+  v_cash_received numeric(12,2) := null;
   v_change numeric(12,2) := null;
   v_sale_id uuid;
   v_receipt_no text;
@@ -365,7 +376,7 @@ begin
     raise exception 'ไม่มีสิทธิ์ใช้งานระบบ';
   end if;
 
-  if p_payment_method not in ('cash', 'transfer') then
+  if p_payment_method not in ('cash', 'transfer', 'split') then
     raise exception 'รูปแบบการชำระเงินไม่ถูกต้อง';
   end if;
 
@@ -422,10 +433,27 @@ begin
   v_total := v_subtotal - v_discount;
 
   if p_payment_method = 'cash' then
+    v_cash_amount := v_total;
+    v_transfer_amount := 0;
     if p_cash_received is null or p_cash_received < v_total then
       raise exception 'ยอดเงินสดที่รับมาน้อยกว่ายอดชำระ';
     end if;
+    v_cash_received := p_cash_received;
     v_change := p_cash_received - v_total;
+  elsif p_payment_method = 'transfer' then
+    v_cash_amount := 0;
+    v_transfer_amount := v_total;
+  else
+    if p_transfer_amount is null or p_transfer_amount <= 0 or p_transfer_amount >= v_total then
+      raise exception 'ยอดโอนสำหรับจ่ายผสมต้องมากกว่า 0 และน้อยกว่ายอดสุทธิ';
+    end if;
+    v_transfer_amount := round(p_transfer_amount, 2);
+    v_cash_amount := v_total - v_transfer_amount;
+    if p_cash_received is null or p_cash_received < v_cash_amount then
+      raise exception 'ยอดเงินสดที่รับมาน้อยกว่าส่วนเงินสดที่ต้องจ่าย';
+    end if;
+    v_cash_received := p_cash_received;
+    v_change := p_cash_received - v_cash_amount;
   end if;
 
   v_seq := nextval('public.receipt_seq');
@@ -433,12 +461,13 @@ begin
 
   insert into public.sales (
     receipt_no, subtotal, discount, total, payment_method,
+    cash_amount, transfer_amount,
     cash_received, change_amount, status, note, sold_by
   )
   values (
     v_receipt_no, v_subtotal, v_discount, v_total, p_payment_method,
-    case when p_payment_method = 'cash' then p_cash_received else null end,
-    v_change, 'completed', nullif(trim(coalesce(p_note, '')), ''), v_user_id
+    v_cash_amount, v_transfer_amount,
+    v_cash_received, v_change, 'completed', nullif(trim(coalesce(p_note, '')), ''), v_user_id
   )
   returning id into v_sale_id;
 
@@ -478,8 +507,29 @@ begin
     );
   end loop;
 
-  -- Record automatic income transaction if total > 0
-  if v_total > 0 then
+  -- Record automatic income transaction(s)
+  if p_payment_method = 'split' then
+    if v_cash_amount > 0 then
+      insert into public.transactions (
+        type, category, amount, payment_method, occurred_at,
+        note, reference_sale_id, is_auto, created_by
+      )
+      values (
+        'income', 'ขายหน้าร้าน', v_cash_amount, 'cash', now(),
+        'บิล ' || v_receipt_no || ' (เงินสด)', v_sale_id, true, v_user_id
+      );
+    end if;
+    if v_transfer_amount > 0 then
+      insert into public.transactions (
+        type, category, amount, payment_method, occurred_at,
+        note, reference_sale_id, is_auto, created_by
+      )
+      values (
+        'income', 'ขายหน้าร้าน', v_transfer_amount, 'transfer', now(),
+        'บิล ' || v_receipt_no || ' (โอน)', v_sale_id, true, v_user_id
+      );
+    end if;
+  elsif v_total > 0 then
     insert into public.transactions (
       type, category, amount, payment_method, occurred_at,
       note, reference_sale_id, is_auto, created_by
@@ -494,6 +544,8 @@ begin
     'sale_id', v_sale_id,
     'receipt_no', v_receipt_no,
     'total', v_total,
+    'cash_amount', v_cash_amount,
+    'transfer_amount', v_transfer_amount,
     'change_amount', coalesce(v_change, 0)
   );
 end;
@@ -715,8 +767,8 @@ begin
 end;
 $$;
 
-revoke execute on function public.create_pos_sale(jsonb, numeric, text, numeric, text) from PUBLIC, anon;
-grant execute on function public.create_pos_sale(jsonb, numeric, text, numeric, text) to authenticated;
+revoke execute on function public.create_pos_sale(jsonb, numeric, text, numeric, text, numeric) from PUBLIC, anon;
+grant execute on function public.create_pos_sale(jsonb, numeric, text, numeric, text, numeric) to authenticated;
 
 revoke execute on function public.void_pos_sale(uuid, text) from PUBLIC, anon;
 grant execute on function public.void_pos_sale(uuid, text) to authenticated;
@@ -748,3 +800,30 @@ drop policy if exists product_images_auth_update on storage.objects;
 create policy product_images_auth_update on storage.objects
   for update to authenticated
   using (bucket_id = 'product-images' and (select private.is_active_member()));
+
+-- ----------------------------------------------------------------------------
+-- 8. Private Storage Bucket for Expense Receipts (Owner Only)
+-- ----------------------------------------------------------------------------
+insert into storage.buckets (id, name, public)
+values ('expense-receipts', 'expense-receipts', false)
+on conflict (id) do nothing;
+
+drop policy if exists expense_receipts_owner_select on storage.objects;
+create policy expense_receipts_owner_select on storage.objects
+  for select to authenticated
+  using (bucket_id = 'expense-receipts' and (select private.is_owner()));
+
+drop policy if exists expense_receipts_owner_insert on storage.objects;
+create policy expense_receipts_owner_insert on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'expense-receipts' and (select private.is_owner()));
+
+drop policy if exists expense_receipts_owner_update on storage.objects;
+create policy expense_receipts_owner_update on storage.objects
+  for update to authenticated
+  using (bucket_id = 'expense-receipts' and (select private.is_owner()));
+
+drop policy if exists expense_receipts_owner_delete on storage.objects;
+create policy expense_receipts_owner_delete on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'expense-receipts' and (select private.is_owner()));

@@ -14,6 +14,10 @@ import {
   Shirt,
 } from "lucide-react";
 import { formatBaht } from "@/lib/format";
+import {
+  calculateInventoryValuation,
+  getDeadStockIds,
+} from "@/lib/inventory-metrics";
 import type { Product, StockMovement, UserRole } from "@/types/database";
 
 const ProductFormModal = dynamic(() =>
@@ -35,17 +39,19 @@ const MovementHistorySheet = dynamic(() =>
   )
 );
 
-type FilterMode = "all" | "low" | "out";
+type FilterMode = "all" | "low" | "out" | "dead";
 
 interface InventoryManagerProps {
   products: Product[];
   movements: StockMovement[];
+  soldProductIdsLast30d: string[];
   role: UserRole;
 }
 
 export function InventoryManager({
   products,
   movements,
+  soldProductIdsLast30d,
   role,
 }: InventoryManagerProps) {
   const [query, setQuery] = useState("");
@@ -70,6 +76,16 @@ export function InventoryManager({
     [products]
   );
 
+  const deadStockIds = useMemo(
+    () => getDeadStockIds(products, new Set(soldProductIdsLast30d)),
+    [products, soldProductIdsLast30d]
+  );
+
+  const valuation = useMemo(
+    () => calculateInventoryValuation(products),
+    [products]
+  );
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return products.filter((p) => {
@@ -80,9 +96,12 @@ export function InventoryManager({
       if (filter === "out") {
         return p.stock_qty <= 0;
       }
+      if (filter === "dead") {
+        return deadStockIds.has(p.id);
+      }
       return true;
     });
-  }, [products, query, filter]);
+  }, [products, query, filter, deadStockIds]);
 
   const movementsForSelected = useMemo(() => {
     if (!historyProduct) return [];
@@ -110,6 +129,52 @@ export function InventoryManager({
         </button>
       </div>
 
+      {role === "owner" ? (
+        <div className="grid grid-cols-3 gap-2">
+          <div className="rounded-xl border border-[var(--color-border)] bg-white p-3">
+            <p className="text-[11px] text-[var(--color-muted-foreground)]">
+              ทุนสต็อกคงเหลือ
+            </p>
+            <p className="tabular-nums mt-0.5 text-sm font-bold text-[var(--color-foreground)] sm:text-base">
+              {formatBaht(valuation.totalCostValue)}
+            </p>
+            <p className="tabular-nums text-[10px] text-[var(--color-muted-foreground)]">
+              {valuation.totalUnits.toLocaleString()} ตัว
+            </p>
+          </div>
+          <div className="rounded-xl border border-[var(--color-border)] bg-white p-3">
+            <p className="text-[11px] text-[var(--color-muted-foreground)]">
+              มูลค่าราคาขายรวม
+            </p>
+            <p className="tabular-nums mt-0.5 text-sm font-bold text-emerald-700 sm:text-base">
+              {formatBaht(valuation.totalRetailValue)}
+            </p>
+            <p className="tabular-nums text-[10px] text-[var(--color-muted-foreground)]">
+              คาดกำไร +{formatBaht(valuation.potentialProfit)}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setFilter((prev) => (prev === "dead" ? "all" : "dead"))}
+            className={`cursor-pointer rounded-xl border p-3 text-left transition-colors ${
+              filter === "dead"
+                ? "border-amber-400 bg-amber-50"
+                : "border-[var(--color-border)] bg-white hover:bg-slate-50"
+            }`}
+          >
+            <p className="text-[11px] text-[var(--color-muted-foreground)]">
+              ค้างสต็อก &gt;30 วัน
+            </p>
+            <p className="tabular-nums mt-0.5 text-sm font-bold text-amber-800 sm:text-base">
+              {deadStockIds.size} รายการ
+            </p>
+            <p className="text-[10px] text-[var(--color-muted-foreground)]">
+              {filter === "dead" ? "แตะเพื่อดูทั้งหมด" : "แตะเพื่อกรอง"}
+            </p>
+          </button>
+        </div>
+      ) : null}
+
       {lowCount > 0 || outCount > 0 ? (
         <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
           <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
@@ -136,12 +201,13 @@ export function InventoryManager({
           />
         </div>
 
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           {(
             [
               { key: "all", label: `ทั้งหมด (${products.length})` },
               { key: "low", label: `ใกล้หมด (${lowCount})` },
               { key: "out", label: `หมด (${outCount})` },
+              { key: "dead", label: `ค้างสต็อก (${deadStockIds.size})` },
             ] as const
           ).map((chip) => (
             <button
@@ -195,9 +261,16 @@ export function InventoryManager({
                   )}
 
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-[var(--color-foreground)]">
-                      {product.name}
-                    </p>
+                    <div className="flex items-center gap-1.5">
+                      <p className="truncate text-sm font-semibold text-[var(--color-foreground)]">
+                        {product.name}
+                      </p>
+                      {deadStockIds.has(product.id) ? (
+                        <span className="shrink-0 rounded-md bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                          ค้าง &gt;30 วัน
+                        </span>
+                      ) : null}
+                    </div>
                     <p className="tabular-nums text-xs text-[var(--color-muted-foreground)]">
                       ราคาขาย {formatBaht(Number(product.default_price))} ·
                       เตือนเมื่อ ≤ {product.low_stock_threshold}

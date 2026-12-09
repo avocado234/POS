@@ -1,6 +1,7 @@
 import { requireRole } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { InventoryManager } from "@/components/inventory/InventoryManager";
+import { DEAD_STOCK_DAYS, getDaysAgoIso } from "@/lib/inventory-metrics";
 import type { Product, StockMovement } from "@/types/database";
 
 export const dynamic = "force-dynamic";
@@ -28,19 +29,32 @@ export default async function InventoryPage() {
           .eq("is_active", true)
           .order("name", { ascending: true });
 
-  const [{ data: products }, { data: movements }] = await Promise.all([
-    productsQuery,
-    supabase
-      .from("stock_movements")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(200),
-  ]);
+  const thirtyDaysAgoIso = getDaysAgoIso(DEAD_STOCK_DAYS);
+
+  const [{ data: products }, { data: movements }, { data: recentSalesMovements }] =
+    await Promise.all([
+      productsQuery,
+      supabase
+        .from("stock_movements")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(200),
+      supabase
+        .from("stock_movements")
+        .select("product_id")
+        .eq("type", "sale")
+        .gte("created_at", thirtyDaysAgoIso),
+    ]);
+
+  const soldProductIdsLast30d = Array.from(
+    new Set((recentSalesMovements ?? []).map((m) => m.product_id as string))
+  );
 
   return (
     <InventoryManager
       products={(products ?? []) as Product[]}
       movements={(movements ?? []) as StockMovement[]}
+      soldProductIdsLast30d={soldProductIdsLast30d}
       role={profile.role}
     />
   );

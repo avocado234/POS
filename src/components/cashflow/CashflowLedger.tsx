@@ -1,9 +1,14 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { Plus, Trash2, TrendingUp, TrendingDown, Wallet } from "lucide-react";
+import Image from "next/image";
+import { Plus, Trash2, TrendingUp, TrendingDown, Wallet, ImageIcon } from "lucide-react";
+import { ModalSheet } from "@/components/ui/ModalSheet";
 import { TransactionFormModal } from "@/components/cashflow/TransactionFormModal";
-import { deleteTransactionAction } from "@/app/(app)/cashflow/actions";
+import {
+  deleteTransactionAction,
+  getReceiptSignedUrlAction,
+} from "@/app/(app)/cashflow/actions";
 import {
   filterItemsByBangkokDate,
   resolvePeriodRange,
@@ -26,6 +31,11 @@ export function CashflowLedger({
   const [customEnd, setCustomEnd] = useState(todayDate);
   const [typeFilter, setTypeFilter] = useState<"all" | TransactionType>("all");
   const [showModal, setShowModal] = useState(false);
+  const [receiptViewer, setReceiptViewer] = useState<{
+    title: string;
+    url: string | null;
+    error: string | null;
+  } | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const { startDate, endDate } = useMemo(
@@ -63,6 +73,23 @@ export function CashflowLedger({
   function handleDelete(id: string) {
     startTransition(async () => {
       await deleteTransactionAction(id);
+    });
+  }
+
+  function handleViewReceipt(tx: Transaction) {
+    if (!tx.receipt_path) return;
+    setReceiptViewer({ title: tx.category, url: null, error: null });
+    startTransition(async () => {
+      const res = await getReceiptSignedUrlAction(tx.receipt_path!);
+      if (!res.ok || !res.url) {
+        setReceiptViewer({
+          title: tx.category,
+          url: null,
+          error: res.error ?? "เปิดรูปบิลไม่สำเร็จ",
+        });
+        return;
+      }
+      setReceiptViewer({ title: tx.category, url: res.url, error: null });
     });
   }
 
@@ -219,6 +246,16 @@ export function CashflowLedger({
                     <span className="rounded bg-slate-50 px-1.5 py-0.5 text-[10px] text-slate-500">
                       {tx.payment_method === "cash" ? "เงินสด" : "โอน"}
                     </span>
+                    {tx.receipt_path ? (
+                      <button
+                        type="button"
+                        onClick={() => handleViewReceipt(tx)}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-700 hover:bg-slate-200"
+                      >
+                        <ImageIcon className="h-3 w-3" />
+                        <span>ดูบิล</span>
+                      </button>
+                    ) : null}
                   </div>
                   <p className="mt-0.5 truncate text-xs text-[var(--color-muted-foreground)]">
                     {formatDateTimeTH(tx.occurred_at)}
@@ -257,6 +294,35 @@ export function CashflowLedger({
 
       {showModal ? (
         <TransactionFormModal onClose={() => setShowModal(false)} />
+      ) : null}
+
+      {receiptViewer ? (
+        <ModalSheet
+          title={`รูปบิล: ${receiptViewer.title}`}
+          maxWidth="md"
+          onClose={() => setReceiptViewer(null)}
+        >
+          {receiptViewer.error ? (
+            <p className="py-6 text-center text-sm text-[var(--color-destructive)]">
+              {receiptViewer.error}
+            </p>
+          ) : !receiptViewer.url ? (
+            <p className="py-10 text-center text-sm text-[var(--color-muted-foreground)]">
+              กำลังโหลดรูปบิล...
+            </p>
+          ) : (
+            <div className="flex justify-center">
+              <Image
+                src={receiptViewer.url}
+                alt={`รูปบิล ${receiptViewer.title}`}
+                width={800}
+                height={1000}
+                unoptimized
+                className="max-h-[70dvh] w-auto rounded-xl border border-[var(--color-border)] object-contain"
+              />
+            </div>
+          )}
+        </ModalSheet>
       ) : null}
     </div>
   );
