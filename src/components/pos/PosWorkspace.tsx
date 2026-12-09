@@ -171,7 +171,7 @@ export function PosWorkspace({
 
   return (
     <div className="space-y-4 pb-16">
-      <div className="flex items-center justify-between gap-2">
+      <div className="animate-slide-up flex items-center justify-between gap-2">
         <div>
           <h1 className="text-lg font-bold text-[var(--color-foreground)]">
             ขายหน้าร้าน (POS)
@@ -184,7 +184,7 @@ export function PosWorkspace({
           <button
             type="button"
             onClick={() => setShowHeldBills(true)}
-            className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition-colors ${
+            className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition-all duration-150 active:scale-95 ${
               heldBills.length > 0
                 ? "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
                 : "border-[var(--color-border)] bg-white text-[var(--color-foreground)] hover:bg-slate-50"
@@ -196,7 +196,7 @@ export function PosWorkspace({
           <button
             type="button"
             onClick={() => setShowHistory(true)}
-            className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-white px-3 text-xs font-medium text-[var(--color-foreground)] hover:bg-slate-50"
+            className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-white px-3 text-xs font-medium text-[var(--color-foreground)] transition-all duration-150 hover:bg-slate-50 active:scale-95"
           >
             <Receipt className="h-4 w-4 text-[var(--color-primary)]" />
             <span>บิลวันนี้ ({todaySales.length})</span>
@@ -257,7 +257,7 @@ export function PosWorkspace({
           ไม่พบสินค้าที่ตรงกับคำค้นหา &ldquo;{query}&rdquo;
         </p>
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div className="animate-slide-up grid grid-cols-2 gap-3 sm:grid-cols-3">
           {filteredProducts.map((product, index) => {
             const inCart = cartMap.get(product.id);
             const outOfStock = product.stock_qty <= 0;
@@ -284,7 +284,10 @@ export function PosWorkspace({
                   }`}
                 >
                   {inCart ? (
-                    <span className="tabular-nums absolute right-2 top-2 z-10 flex h-6 min-w-6 items-center justify-center rounded-full bg-[var(--color-primary)] px-1.5 text-xs font-bold text-white">
+                    <span
+                      key={inCart.qty}
+                      className="animate-badge-pop tabular-nums absolute right-2 top-2 z-10 flex h-6 min-w-6 items-center justify-center rounded-full bg-[var(--color-primary)] px-1.5 text-xs font-bold text-white"
+                    >
                       {inCart.qty}
                     </span>
                   ) : null}
@@ -333,13 +336,13 @@ export function PosWorkspace({
                 </button>
 
                 {inCart ? (
-                  <div className="flex items-center justify-between border-t border-[var(--color-border)] bg-slate-50 px-2 py-1.5">
+                  <div className="animate-fade-in flex items-center justify-between border-t border-[var(--color-border)] bg-slate-50 px-2 py-1.5">
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
                         onClick={() => updateQty(product.id, inCart.qty - 1)}
                         aria-label={`ลดจำนวน ${product.name}`}
-                        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[var(--color-border)] bg-white text-[var(--color-foreground)] hover:bg-slate-100"
+                        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[var(--color-border)] bg-white text-[var(--color-foreground)] transition-transform duration-150 hover:bg-slate-100 active:scale-95"
                       >
                         <Minus className="h-3.5 w-3.5" />
                       </button>
@@ -351,7 +354,7 @@ export function PosWorkspace({
                         disabled={inCart.qty >= product.stock_qty}
                         onClick={() => addToCart(product)}
                         aria-label={`เพิ่มจำนวน ${product.name}`}
-                        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[var(--color-border)] bg-white text-[var(--color-foreground)] hover:bg-slate-100 disabled:opacity-40"
+                        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[var(--color-border)] bg-white text-[var(--color-foreground)] transition-transform duration-150 hover:bg-slate-100 active:scale-95 disabled:opacity-40"
                       >
                         <Plus className="h-3.5 w-3.5" />
                       </button>
@@ -360,7 +363,7 @@ export function PosWorkspace({
                       type="button"
                       onClick={() => removeItem(product.id)}
                       aria-label={`ลบ ${product.name} ออกจากบิล`}
-                      className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[var(--color-destructive)] hover:bg-red-50"
+                      className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[var(--color-destructive)] transition-transform duration-150 hover:bg-red-50 active:scale-95"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -382,7 +385,7 @@ export function PosWorkspace({
               setRestoredNote("");
             }}
             aria-label="ล้างรายการที่เลือกทั้งหมด"
-            className="flex h-13 w-12 shrink-0 cursor-pointer items-center justify-center rounded-2xl border border-red-200 bg-white text-[var(--color-destructive)] shadow-sm transition-colors hover:bg-red-50"
+            className="flex h-13 w-12 shrink-0 cursor-pointer items-center justify-center rounded-2xl border border-red-200 bg-white text-[var(--color-destructive)] shadow-sm transition-all duration-150 hover:bg-red-50 active:scale-95"
           >
             <X className="h-5 w-5" />
           </button>
@@ -390,7 +393,7 @@ export function PosWorkspace({
             type="button"
             onClick={() => setShowHoldPrompt(true)}
             aria-label="พักบิลนี้ไว้ก่อน"
-            className="flex h-13 shrink-0 cursor-pointer items-center gap-1 rounded-2xl border border-[var(--color-border)] bg-white px-3 text-xs font-semibold text-[var(--color-foreground)] shadow-sm transition-colors hover:bg-slate-50"
+            className="flex h-13 shrink-0 cursor-pointer items-center gap-1 rounded-2xl border border-[var(--color-border)] bg-white px-3 text-xs font-semibold text-[var(--color-foreground)] shadow-sm transition-all duration-150 hover:bg-slate-50 active:scale-95"
           >
             <PauseCircle className="h-4 w-4 text-amber-600" />
             <span>พักบิล</span>

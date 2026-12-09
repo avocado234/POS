@@ -107,7 +107,7 @@ export function CashflowLedger({
         <button
           type="button"
           onClick={() => setShowModal(true)}
-          className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-slate-800"
+          className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-3.5 text-xs font-semibold text-white transition-all duration-150 hover:bg-slate-800 active:scale-95"
         >
           <Plus className="h-4 w-4" />
           <span>จดเพิ่ม</span>
@@ -129,7 +129,7 @@ export function CashflowLedger({
             type="button"
             aria-pressed={period === item.key}
             onClick={() => setPeriod(item.key)}
-            className={`min-h-9 cursor-pointer rounded-lg border px-3 text-xs font-medium transition-colors ${
+            className={`min-h-9 cursor-pointer rounded-lg border px-3 text-xs font-medium transition-all duration-150 active:scale-95 ${
               period === item.key
                 ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
                 : "border-[var(--color-border)] bg-white hover:bg-slate-50"
@@ -141,7 +141,7 @@ export function CashflowLedger({
       </div>
 
       {period === "custom" ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--color-border)] bg-white p-3">
+        <div className="animate-slide-up flex flex-wrap items-center gap-2 rounded-xl border border-[var(--color-border)] bg-white p-3">
           <input
             type="date"
             value={customStart}
@@ -160,7 +160,7 @@ export function CashflowLedger({
         </div>
       ) : null}
 
-      <div className="grid grid-cols-3 gap-2.5">
+      <div key={period} className="animate-slide-up grid grid-cols-3 gap-2.5">
         <div className="rounded-xl border border-[var(--color-border)] bg-white p-3">
           <div className="flex items-center gap-1 text-[11px] text-[var(--color-muted-foreground)]">
             <TrendingUp className="h-3.5 w-3.5 text-emerald-600" />
@@ -209,7 +209,7 @@ export function CashflowLedger({
             type="button"
             aria-pressed={typeFilter === tab.key}
             onClick={() => setTypeFilter(tab.key)}
-            className={`min-h-8 cursor-pointer rounded-lg border px-3 text-xs font-medium transition-colors ${
+            className={`min-h-8 cursor-pointer rounded-lg border px-3 text-xs font-medium transition-all duration-150 active:scale-95 ${
               typeFilter === tab.key
                 ? "border-[var(--color-primary)] bg-slate-900 text-white"
                 : "border-[var(--color-border)] bg-white text-[var(--color-foreground)]"
@@ -225,7 +225,7 @@ export function CashflowLedger({
           ยังไม่มีรายการรับ-จ่ายในช่วงเวลานี้
         </div>
       ) : (
-        <div className="space-y-2">
+        <div key={`${period}-${typeFilter}`} className="animate-slide-up space-y-2">
           {filtered.map((tx) => {
             const isIncome = tx.type === "income";
             return (

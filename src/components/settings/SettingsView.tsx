@@ -14,6 +14,7 @@ import {
   Upload,
   MessageSquareText,
   Send,
+  ChevronDown,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { PromptPayQr } from "@/components/PromptPayQr";
@@ -33,6 +34,106 @@ import type {
   StoreSettings,
   UserRole,
 } from "@/types/database";
+
+interface SettingsAccordionCardProps {
+  id: string;
+  icon: React.ReactNode;
+  iconBgClass: string;
+  title: string;
+  subtitle: string;
+  badge?: { text: string; tone: "emerald" | "slate" };
+  isOpen: boolean;
+  onToggle: () => void;
+  children: React.ReactNode;
+}
+
+function SettingsAccordionCard({
+  id,
+  icon,
+  iconBgClass,
+  title,
+  subtitle,
+  badge,
+  isOpen,
+  onToggle,
+  children,
+}: SettingsAccordionCardProps) {
+  const panelId = `settings-panel-${id}`;
+
+  return (
+    <section
+      className={`rounded-2xl border bg-white transition-all duration-200 ${
+        isOpen
+          ? "border-slate-300 shadow-xs"
+          : "border-[var(--color-border)] hover:border-slate-300"
+      }`}
+    >
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={isOpen}
+        aria-controls={panelId}
+        className="flex min-h-16 w-full cursor-pointer items-center justify-between gap-3 px-4 py-3.5 text-left"
+      >
+        <div className="flex min-w-0 items-center gap-3">
+          <div
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${iconBgClass}`}
+          >
+            {icon}
+          </div>
+          <div className="min-w-0">
+            <h2 className="truncate text-sm font-semibold text-[var(--color-foreground)]">
+              {title}
+            </h2>
+            <p className="truncate text-xs text-[var(--color-muted-foreground)]">
+              {subtitle}
+            </p>
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          {badge ? (
+            <span
+              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                badge.tone === "emerald"
+                  ? "bg-emerald-50 text-emerald-700"
+                  : "bg-slate-100 text-slate-600"
+              }`}
+            >
+              {badge.text}
+            </span>
+          ) : null}
+          <ChevronDown
+            className={`h-4 w-4 text-slate-400 transition-transform duration-250 ease-out ${
+              isOpen ? "rotate-180 text-[var(--color-primary)]" : ""
+            }`}
+            aria-hidden="true"
+          />
+        </div>
+      </button>
+
+      <div
+        id={panelId}
+        role="region"
+        aria-hidden={!isOpen}
+        className={`grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+        }`}
+      >
+        <div className="overflow-hidden">
+          <div
+            className={`border-t border-[var(--color-border)] px-4 pb-4 pt-4 transition-all duration-250 ease-out ${
+              isOpen
+                ? "translate-y-0 opacity-100"
+                : "pointer-events-none -translate-y-2 opacity-0"
+            }`}
+          >
+            {children}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 interface SettingsViewProps {
   profile: Profile;
@@ -90,6 +191,10 @@ export function SettingsView({
   // Reset password state
   const [resetTargetId, setResetTargetId] = useState<string | null>(null);
   const [resetPasswordVal, setResetPasswordVal] = useState("");
+
+  const [openSection, setOpenSection] = useState<
+    "store" | "line" | "accounts" | null
+  >(null);
 
   const [isPending, startTransition] = useTransition();
 
@@ -264,16 +369,19 @@ export function SettingsView({
       </section>
 
       {isOwner ? (
-        <>
+        <div className="space-y-3">
           {/* Store, PromptPay & Bank QR Settings */}
-          <section className="rounded-xl border border-[var(--color-border)] bg-white p-4">
-            <div className="mb-3 flex items-center gap-2">
-              <Store className="h-4 w-4 text-[var(--color-primary)]" />
-              <h2 className="text-sm font-semibold">
-                ข้อมูลร้าน พร้อมเพย์ &amp; QR ธนาคาร
-              </h2>
-            </div>
-
+          <SettingsAccordionCard
+            id="store"
+            icon={<Store className="h-4 w-4 text-[var(--color-primary)]" />}
+            iconBgClass="bg-slate-100"
+            title="ข้อมูลร้าน พร้อมเพย์ & QR ธนาคาร"
+            subtitle={`${storeName} · ${promptpayId.trim() ? "ตั้งพร้อมเพย์แล้ว" : "ยังไม่ตั้งพร้อมเพย์"}${bankQrUrl ? " · มี QR ธนาคาร" : ""}`}
+            isOpen={openSection === "store"}
+            onToggle={() =>
+              setOpenSection((prev) => (prev === "store" ? null : "store"))
+            }
+          >
             <form onSubmit={handleSaveStore} className="space-y-3">
               <div>
                 <label
@@ -399,16 +507,31 @@ export function SettingsView({
                 {isPending ? "กำลังบันทึก..." : "บันทึกข้อมูลร้าน"}
               </button>
             </form>
-          </section>
+          </SettingsAccordionCard>
 
           {/* LINE Daily Summary Integration */}
-          <section className="rounded-xl border border-[var(--color-border)] bg-white p-4">
-            <div className="mb-2 flex items-center gap-2">
-              <MessageSquareText className="h-4 w-4 text-emerald-700" />
-              <h2 className="text-sm font-semibold">
-                แจ้งเตือนสรุปยอดขายประจำวันเข้า LINE
-              </h2>
-            </div>
+          <SettingsAccordionCard
+            id="line"
+            icon={<MessageSquareText className="h-4 w-4 text-emerald-700" />}
+            iconBgClass="bg-emerald-50"
+            title="แจ้งเตือนสรุปยอดขายเข้า LINE"
+            subtitle={
+              lineToken.trim() && lineTargetId.trim()
+                ? autoLineSummaryEnabled
+                  ? "เชื่อมต่อแล้ว · ส่งอัตโนมัติ 05:00 น."
+                  : "เชื่อมต่อแล้ว · ส่งด้วยตัวเอง"
+                : "ยังไม่เชื่อมต่อ"
+            }
+            badge={
+              lineToken.trim() && lineTargetId.trim() && autoLineSummaryEnabled
+                ? { text: "เปิดอัตโนมัติ", tone: "emerald" }
+                : undefined
+            }
+            isOpen={openSection === "line"}
+            onToggle={() =>
+              setOpenSection((prev) => (prev === "line" ? null : "line"))
+            }
+          >
             <p className="mb-3 text-xs text-[var(--color-muted-foreground)]">
               ใช้ LINE Messaging API (ฟรี) เพื่อส่งสรุปยอดขาย + รายการเสื้อผ้าที่ขายได้ในแต่ละวันเข้าแชทหรือกลุ่ม LINE ของเจ้าของร้าน
             </p>
@@ -499,18 +622,24 @@ export function SettingsView({
                 </button>
               </div>
             </form>
-          </section>
+          </SettingsAccordionCard>
 
           {/* User Accounts Management */}
-          <section className="space-y-4 rounded-xl border border-[var(--color-border)] bg-white p-4">
-            <div className="flex items-center gap-2">
-              <Shield className="h-4 w-4 text-[var(--color-primary)]" />
-              <h2 className="text-sm font-semibold">
-                สร้างรหัสพนักงาน &amp; เจ้าของร้าน
-              </h2>
-            </div>
-
-            <form
+          <SettingsAccordionCard
+            id="accounts"
+            icon={<Shield className="h-4 w-4 text-[var(--color-primary)]" />}
+            iconBgClass="bg-slate-100"
+            title="บัญชีพนักงาน & เจ้าของร้าน"
+            subtitle={`ทั้งหมด ${accounts.length} บัญชี (${accounts.filter((a) => a.is_active).length} ใช้งานอยู่)`}
+            isOpen={openSection === "accounts"}
+            onToggle={() =>
+              setOpenSection((prev) =>
+                prev === "accounts" ? null : "accounts"
+              )
+            }
+          >
+            <div className="space-y-4">
+              <form
               onSubmit={handleCreateAccount}
               className="space-y-3 rounded-xl border border-[var(--color-border)] bg-slate-50 p-3.5"
             >
@@ -711,8 +840,9 @@ export function SettingsView({
                 );
               })}
             </div>
-          </section>
-        </>
+            </div>
+          </SettingsAccordionCard>
+        </div>
       ) : null}
     </div>
   );

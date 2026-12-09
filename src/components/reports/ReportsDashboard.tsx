@@ -203,7 +203,7 @@ export function ReportsDashboard({
             type="button"
             disabled={isPending}
             onClick={handleLineAction}
-            className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--color-accent)] px-3 text-xs font-semibold text-white transition-colors hover:bg-emerald-700 disabled:opacity-60"
+            className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--color-accent)] px-3 text-xs font-semibold text-white transition-all duration-150 hover:bg-emerald-700 active:scale-95 disabled:opacity-60"
           >
             {lineConfigured ? (
               <>
@@ -226,7 +226,7 @@ export function ReportsDashboard({
             type="button"
             onClick={handleExportCsv}
             disabled={filteredTransactions.length === 0}
-            className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-white px-3 text-xs font-semibold text-[var(--color-foreground)] hover:bg-slate-50 disabled:opacity-50"
+            className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-white px-3 text-xs font-semibold text-[var(--color-foreground)] transition-all duration-150 hover:bg-slate-50 active:scale-95 disabled:opacity-50"
           >
             <Download className="h-4 w-4 text-[var(--color-primary)]" />
             <span>Export CSV</span>
@@ -261,7 +261,7 @@ export function ReportsDashboard({
             type="button"
             aria-pressed={period === item.key}
             onClick={() => setPeriod(item.key)}
-            className={`min-h-9 cursor-pointer rounded-lg border px-3 text-xs font-medium transition-colors ${
+            className={`min-h-9 cursor-pointer rounded-lg border px-3 text-xs font-medium transition-all duration-150 active:scale-95 ${
               period === item.key
                 ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
                 : "border-[var(--color-border)] bg-white hover:bg-slate-50"
@@ -273,7 +273,7 @@ export function ReportsDashboard({
       </div>
 
       {period === "custom" ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--color-border)] bg-white p-3">
+        <div className="animate-slide-up flex flex-wrap items-center gap-2 rounded-xl border border-[var(--color-border)] bg-white p-3">
           <input
             type="date"
             value={customStart}
@@ -292,7 +292,10 @@ export function ReportsDashboard({
         </div>
       ) : null}
 
-      <section className="rounded-2xl bg-[var(--color-primary)] p-4 text-white">
+      <section
+        key={`hero-${period}`}
+        className="animate-slide-up rounded-2xl bg-[var(--color-primary)] p-4 text-white"
+      >
         <div className="grid grid-cols-2 gap-4">
           <div>
             <p className="text-xs text-slate-300">เงินคงเหลือสุทธิ</p>
@@ -319,7 +322,7 @@ export function ReportsDashboard({
         </div>
       </section>
 
-      <div className="grid grid-cols-3 gap-2.5">
+      <div key={`kpi-${period}`} className="animate-slide-up grid grid-cols-3 gap-2.5">
         <div className="rounded-xl border border-[var(--color-border)] bg-white p-3.5">
           <p className="text-xs text-[var(--color-muted-foreground)]">
             รายรับรวม
@@ -346,14 +349,14 @@ export function ReportsDashboard({
         </div>
       </div>
 
-      <section className="rounded-xl border border-[var(--color-border)] bg-white p-4">
+      <section className="animate-slide-up rounded-xl border border-[var(--color-border)] bg-white p-4">
         <h2 className="mb-2.5 text-sm font-semibold text-[var(--color-foreground)]">
           แนวโน้มรายรับ - รายจ่ายรายวัน
         </h2>
         <CashflowBarChart points={summary.chartPoints} />
       </section>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="animate-slide-up grid gap-4 sm:grid-cols-2">
         <section className="rounded-xl border border-[var(--color-border)] bg-white p-4">
           <h2 className="mb-3 text-sm font-semibold text-[var(--color-foreground)]">
             สัดส่วนรายจ่ายตามหมวดหมู่
@@ -424,7 +427,7 @@ export function ReportsDashboard({
         </section>
       </div>
 
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--color-border)] bg-white p-4">
+      <section className="animate-slide-up flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--color-border)] bg-white p-4">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-[var(--color-primary)]">
             <Package className="h-5 w-5" />

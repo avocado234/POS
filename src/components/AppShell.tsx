@@ -114,7 +114,7 @@ export function AppShell({ profile, storeName, children }: AppShellProps) {
                 {active ? (
                   <span
                     aria-hidden="true"
-                    className="absolute top-0 h-0.5 w-7 rounded-full bg-[var(--color-primary)]"
+                    className="animate-badge-pop absolute top-0 h-0.5 w-7 rounded-full bg-[var(--color-primary)]"
                   />
                 ) : null}
                 {renderNavIcon(item.icon, active)}

@@ -52,6 +52,10 @@ export function ModalSheet({
       <div
         className={`animate-sheet-up flex max-h-[92dvh] w-full ${widthClass} flex-col rounded-t-2xl bg-[var(--color-card)] pb-[env(safe-area-inset-bottom)] shadow-xl sm:rounded-2xl sm:pb-0`}
       >
+        <div
+          className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-slate-200 sm:hidden"
+          aria-hidden="true"
+        />
         <div className="flex items-center justify-between gap-2 border-b border-[var(--color-border)] px-4 py-3.5">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
@@ -75,7 +79,7 @@ export function ModalSheet({
             type="button"
             onClick={onClose}
             aria-label="ปิดหน้าต่าง"
-            className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[var(--color-muted-foreground)] transition-colors hover:bg-[var(--color-muted)]"
+            className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[var(--color-muted-foreground)] transition-all duration-150 hover:bg-[var(--color-muted)] active:scale-95"
           >
             <X className="h-5 w-5" />
           </button>

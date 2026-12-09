@@ -122,7 +122,7 @@ export function InventoryManager({
         <button
           type="button"
           onClick={() => setEditingProduct(null)}
-          className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-3.5 text-xs font-semibold text-white hover:bg-slate-800"
+          className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-3.5 text-xs font-semibold text-white transition-all duration-150 hover:bg-slate-800 active:scale-95"
         >
           <Plus className="h-4 w-4" />
           <span>เพิ่มสินค้า</span>
@@ -130,7 +130,7 @@ export function InventoryManager({
       </div>
 
       {role === "owner" ? (
-        <div className="grid grid-cols-3 gap-2">
+        <div className="animate-slide-up grid grid-cols-3 gap-2">
           <div className="rounded-xl border border-[var(--color-border)] bg-white p-3">
             <p className="text-[11px] text-[var(--color-muted-foreground)]">
               ทุนสต็อกคงเหลือ
@@ -214,7 +214,7 @@ export function InventoryManager({
               key={chip.key}
               type="button"
               onClick={() => setFilter(chip.key)}
-              className={`tabular-nums min-h-9 cursor-pointer rounded-lg border px-3 text-xs font-medium transition-colors ${
+              className={`tabular-nums min-h-9 cursor-pointer rounded-lg border px-3 text-xs font-medium transition-all duration-150 active:scale-95 ${
                 filter === chip.key
                   ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
                   : "border-[var(--color-border)] bg-white text-[var(--color-foreground)] hover:bg-slate-50"
@@ -231,7 +231,7 @@ export function InventoryManager({
           ไม่พบรายการสินค้าในหมวดนี้
         </div>
       ) : (
-        <div className="space-y-2.5">
+        <div key={filter} className="animate-slide-up space-y-2.5">
           {filtered.map((product) => {
             const outOfStock = product.stock_qty <= 0;
             const lowStock =
@@ -296,7 +296,7 @@ export function InventoryManager({
                   <button
                     type="button"
                     onClick={() => setStockInProduct(product)}
-                    className="flex min-h-9 cursor-pointer items-center justify-center gap-1 rounded-lg bg-emerald-50 px-2 text-xs font-medium text-emerald-800 hover:bg-emerald-100"
+                    className="flex min-h-9 cursor-pointer items-center justify-center gap-1 rounded-lg bg-emerald-50 px-2 text-xs font-medium text-emerald-800 transition-all duration-150 hover:bg-emerald-100 active:scale-95"
                   >
                     <ArrowDownToLine className="h-3.5 w-3.5" />
                     <span>รับเข้า</span>
@@ -304,7 +304,7 @@ export function InventoryManager({
                   <button
                     type="button"
                     onClick={() => setAuditProduct(product)}
-                    className="flex min-h-9 cursor-pointer items-center justify-center gap-1 rounded-lg bg-slate-100 px-2 text-xs font-medium text-slate-800 hover:bg-slate-200"
+                    className="flex min-h-9 cursor-pointer items-center justify-center gap-1 rounded-lg bg-slate-100 px-2 text-xs font-medium text-slate-800 transition-all duration-150 hover:bg-slate-200 active:scale-95"
                   >
                     <ClipboardCheck className="h-3.5 w-3.5" />
                     <span>เช็คจริง</span>
@@ -312,7 +312,7 @@ export function InventoryManager({
                   <button
                     type="button"
                     onClick={() => setHistoryProduct(product)}
-                    className="flex min-h-9 cursor-pointer items-center justify-center gap-1 rounded-lg border border-[var(--color-border)] bg-white px-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    className="flex min-h-9 cursor-pointer items-center justify-center gap-1 rounded-lg border border-[var(--color-border)] bg-white px-2 text-xs font-medium text-slate-700 transition-all duration-150 hover:bg-slate-50 active:scale-95"
                   >
                     <History className="h-3.5 w-3.5" />
                     <span>ประวัติ</span>
@@ -320,7 +320,7 @@ export function InventoryManager({
                   <button
                     type="button"
                     onClick={() => setEditingProduct(product)}
-                    className="flex min-h-9 cursor-pointer items-center justify-center gap-1 rounded-lg border border-[var(--color-border)] bg-white px-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    className="flex min-h-9 cursor-pointer items-center justify-center gap-1 rounded-lg border border-[var(--color-border)] bg-white px-2 text-xs font-medium text-slate-700 transition-all duration-150 hover:bg-slate-50 active:scale-95"
                   >
                     <Pencil className="h-3.5 w-3.5" />
                     <span>แก้ไข</span>
