@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import {
   LogOut,
@@ -17,8 +18,11 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { PromptPayQr } from "@/components/PromptPayQr";
 import { formatDateTimeTH } from "@/lib/format";
+
+const PromptPayQr = dynamic(() =>
+  import("@/components/PromptPayQr").then((m) => m.PromptPayQr)
+);
 import {
   createUserAccountAction,
   resetUserPasswordAction,
@@ -475,7 +479,7 @@ export function SettingsView({
                 </div>
               </div>
 
-              {promptpayId.trim() ? (
+              {openSection === "store" && promptpayId.trim() ? (
                 <div className="pt-1">
                   <p className="mb-1.5 text-xs text-[var(--color-muted-foreground)]">
                     ตัวอย่าง QR พร้อมเพย์:

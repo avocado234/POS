@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 
 const saleItemSchema = z.object({
   product_id: z.string().uuid(),
+  variant_id: z.string().uuid().nullable().optional(),
   qty: z.number().int().positive(),
   unit_price: z.number().min(0),
 });
@@ -65,6 +66,7 @@ export async function createSaleAction(
   revalidatePath("/inventory");
   revalidatePath("/cashflow");
   revalidatePath("/reports");
+  revalidatePath("/reports/audit");
 
   const result = data as {
     receipt_no: string;
@@ -105,6 +107,7 @@ export async function voidSaleAction(
   revalidatePath("/inventory");
   revalidatePath("/cashflow");
   revalidatePath("/reports");
+  revalidatePath("/reports/audit");
 
   return { ok: true };
 }

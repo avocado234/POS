@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useDeferredValue, useMemo, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
@@ -28,7 +28,19 @@ import {
   subscribeHeldBills,
 } from "@/lib/held-bills";
 import { formatBaht } from "@/lib/format";
-import type { CartItem, HeldBill, Product, Sale, UserRole } from "@/types/database";
+import {
+  getActiveVariants,
+  getCartItemKey,
+  getEffectiveVariantPrice,
+} from "@/lib/variants";
+import type {
+  CartItem,
+  HeldBill,
+  Product,
+  ProductVariant,
+  Sale,
+  UserRole,
+} from "@/types/database";
 
 const CheckoutSheet = dynamic(() =>
   import("@/components/pos/CheckoutSheet").then((m) => m.CheckoutSheet)
@@ -38,6 +50,11 @@ const RecentSalesSheet = dynamic(() =>
 );
 const HeldBillsSheet = dynamic(() =>
   import("@/components/pos/HeldBillsSheet").then((m) => m.HeldBillsSheet)
+);
+const VariantPickerSheet = dynamic(() =>
+  import("@/components/pos/VariantPickerSheet").then(
+    (m) => m.VariantPickerSheet
+  )
 );
 
 interface PosWorkspaceProps {
@@ -58,10 +75,12 @@ export function PosWorkspace({
   role,
 }: PosWorkspaceProps) {
   const [query, setQuery] = useState("");
+  const deferredQuery = useDeferredValue(query);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [showCheckout, setShowCheckout] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [showHeldBills, setShowHeldBills] = useState(false);
+  const [pickingProduct, setPickingProduct] = useState<Product | null>(null);
   const [showHoldPrompt, setShowHoldPrompt] = useState(false);
   const [holdLabel, setHoldLabel] = useState("");
   const [holdWarnings, setHoldWarnings] = useState<string[]>([]);
@@ -75,14 +94,24 @@ export function PosWorkspace({
   );
 
   const filteredProducts = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = deferredQuery.trim().toLowerCase();
     if (!q) return products;
     return products.filter((p) => p.name.toLowerCase().includes(q));
-  }, [products, query]);
+  }, [products, deferredQuery]);
 
   const cartMap = useMemo(() => {
     const map = new Map<string, CartItem>();
-    cart.forEach((item) => map.set(item.productId, item));
+    cart.forEach((item) =>
+      map.set(item.key ?? getCartItemKey(item.productId, item.variantId), item)
+    );
+    return map;
+  }, [cart]);
+
+  const productQtyMap = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const item of cart) {
+      map.set(item.productId, (map.get(item.productId) ?? 0) + item.qty);
+    }
     return map;
   }, [cart]);
 
@@ -92,50 +121,85 @@ export function PosWorkspace({
     0
   );
 
-  function addToCart(product: Product) {
-    if (product.stock_qty <= 0) return;
+  function addItemToCart(product: Product, variant: ProductVariant | null = null) {
+    const maxStock = variant ? variant.stock_qty : product.stock_qty;
+    if (maxStock <= 0) return;
+    const key = getCartItemKey(product.id, variant?.id ?? null);
+    const unitPrice = getEffectiveVariantPrice(product, variant);
+
     setCart((prev) => {
-      const existing = prev.find((i) => i.productId === product.id);
+      const existing = prev.find(
+        (i) => (i.key ?? getCartItemKey(i.productId, i.variantId)) === key
+      );
       if (existing) {
-        if (existing.qty >= product.stock_qty) return prev;
+        if (existing.qty >= maxStock) return prev;
         return prev.map((i) =>
-          i.productId === product.id ? { ...i, qty: i.qty + 1 } : i
+          (i.key ?? getCartItemKey(i.productId, i.variantId)) === key
+            ? { ...i, qty: i.qty + 1 }
+            : i
         );
       }
       return [
         ...prev,
         {
+          key,
           productId: product.id,
+          variantId: variant?.id ?? null,
+          variantLabel: variant?.label ?? null,
           name: product.name,
-          unitPrice: Number(product.default_price),
+          unitPrice,
           qty: 1,
-          maxStock: product.stock_qty,
+          maxStock,
           colorTag: product.color_tag,
         },
       ];
     });
   }
 
-  function updateQty(productId: string, qty: number) {
+  function handleProductTap(product: Product) {
+    if (product.stock_qty <= 0) return;
+    const variants = getActiveVariants(product);
+    if (variants.length > 0) {
+      setPickingProduct(product);
+      return;
+    }
+    addItemToCart(product, null);
+  }
+
+  function updateQty(itemKey: string, qty: number) {
     if (qty <= 0) {
-      setCart((prev) => prev.filter((i) => i.productId !== productId));
+      setCart((prev) =>
+        prev.filter(
+          (i) => (i.key ?? getCartItemKey(i.productId, i.variantId)) !== itemKey
+        )
+      );
       return;
     }
     setCart((prev) =>
-      prev.map((i) => (i.productId === productId ? { ...i, qty } : i))
-    );
-  }
-
-  function updatePrice(productId: string, price: number) {
-    setCart((prev) =>
       prev.map((i) =>
-        i.productId === productId ? { ...i, unitPrice: price } : i
+        (i.key ?? getCartItemKey(i.productId, i.variantId)) === itemKey
+          ? { ...i, qty }
+          : i
       )
     );
   }
 
-  function removeItem(productId: string) {
-    setCart((prev) => prev.filter((i) => i.productId !== productId));
+  function updatePrice(itemKey: string, price: number) {
+    setCart((prev) =>
+      prev.map((i) =>
+        (i.key ?? getCartItemKey(i.productId, i.variantId)) === itemKey
+          ? { ...i, unitPrice: price }
+          : i
+      )
+    );
+  }
+
+  function removeItem(itemKey: string) {
+    setCart((prev) =>
+      prev.filter(
+        (i) => (i.key ?? getCartItemKey(i.productId, i.variantId)) !== itemKey
+      )
+    );
   }
 
   function handleConfirmHold(e: React.FormEvent) {
@@ -259,7 +323,10 @@ export function PosWorkspace({
       ) : (
         <div className="animate-slide-up grid grid-cols-2 gap-3 sm:grid-cols-3">
           {filteredProducts.map((product, index) => {
-            const inCart = cartMap.get(product.id);
+            const activeVariants = getActiveVariants(product);
+            const hasVariants = activeVariants.length > 0;
+            const inCart = hasVariants ? undefined : cartMap.get(product.id);
+            const totalInCartQty = productQtyMap.get(product.id) ?? 0;
             const outOfStock = product.stock_qty <= 0;
             const lowStock =
               !outOfStock && product.stock_qty <= product.low_stock_threshold;
@@ -268,7 +335,7 @@ export function PosWorkspace({
               <div
                 key={product.id}
                 className={`relative flex flex-col overflow-hidden rounded-xl border bg-white text-left transition-all duration-150 ${
-                  inCart
+                  totalInCartQty > 0
                     ? "border-[var(--color-primary)] ring-2 ring-[var(--color-primary)]/20"
                     : "border-[var(--color-border)] hover:border-slate-300"
                 } ${outOfStock ? "opacity-55" : ""}`}
@@ -276,19 +343,24 @@ export function PosWorkspace({
                 <button
                   type="button"
                   disabled={outOfStock}
-                  onClick={() => addToCart(product)}
+                  onClick={() => handleProductTap(product)}
                   className={`relative flex flex-1 flex-col text-left ${
                     outOfStock
                       ? "cursor-not-allowed"
                       : "cursor-pointer active:scale-[0.98] active:bg-slate-50"
                   }`}
                 >
-                  {inCart ? (
+                  {totalInCartQty > 0 ? (
                     <span
-                      key={inCart.qty}
+                      key={totalInCartQty}
                       className="animate-badge-pop tabular-nums absolute right-2 top-2 z-10 flex h-6 min-w-6 items-center justify-center rounded-full bg-[var(--color-primary)] px-1.5 text-xs font-bold text-white"
                     >
-                      {inCart.qty}
+                      {totalInCartQty}
+                    </span>
+                  ) : null}
+                  {hasVariants ? (
+                    <span className="absolute left-2 top-2 z-10 rounded-md bg-slate-900/75 px-1.5 py-0.5 text-[10px] font-medium text-white backdrop-blur-xs">
+                      {activeVariants.length} ไซส์/สี
                     </span>
                   ) : null}
 
@@ -352,7 +424,7 @@ export function PosWorkspace({
                       <button
                         type="button"
                         disabled={inCart.qty >= product.stock_qty}
-                        onClick={() => addToCart(product)}
+                        onClick={() => addItemToCart(product, null)}
                         aria-label={`เพิ่มจำนวน ${product.name}`}
                         className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[var(--color-border)] bg-white text-[var(--color-foreground)] transition-transform duration-150 hover:bg-slate-100 active:scale-95 disabled:opacity-40"
                       >
@@ -455,6 +527,16 @@ export function PosWorkspace({
           onRestore={handleRestoreHeldBill}
           onDelete={handleDeleteHeldBill}
           onClose={() => setShowHeldBills(false)}
+        />
+      ) : null}
+
+      {pickingProduct ? (
+        <VariantPickerSheet
+          product={pickingProduct}
+          cartMap={cartMap}
+          onAddVariant={(prod, variant) => addItemToCart(prod, variant)}
+          onUpdateQty={updateQty}
+          onClose={() => setPickingProduct(null)}
         />
       ) : null}
 

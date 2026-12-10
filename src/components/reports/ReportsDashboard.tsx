@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
-import { Check, Copy, Download, Package, Send } from "lucide-react";
+import { Check, Copy, Download, Package, Send, ShieldCheck } from "lucide-react";
 import { CashflowBarChart } from "@/components/reports/CashflowBarChart";
 import { sendTodayLineSummaryAction } from "@/app/(app)/reports/actions";
 import {
@@ -231,6 +231,13 @@ export function ReportsDashboard({
             <Download className="h-4 w-4 text-[var(--color-primary)]" />
             <span>Export CSV</span>
           </button>
+          <Link
+            href="/reports/audit"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-white px-3 text-xs font-semibold text-[var(--color-foreground)] transition-all duration-150 hover:bg-slate-50 active:scale-95"
+          >
+            <ShieldCheck className="h-4 w-4 text-[var(--color-primary)]" />
+            <span>ประวัติพนักงาน</span>
+          </Link>
         </div>
       </div>
 

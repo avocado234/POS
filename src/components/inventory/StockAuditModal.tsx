@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { ClipboardCheck } from "lucide-react";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import { recordStockAuditAction } from "@/app/(app)/inventory/actions";
+import { getActiveVariants } from "@/lib/variants";
 import type { Product } from "@/types/database";
 
 interface StockAuditModalProps {
@@ -12,13 +13,28 @@ interface StockAuditModalProps {
 }
 
 export function StockAuditModal({ product, onClose }: StockAuditModalProps) {
-  const [actualStr, setActualStr] = useState(String(product.stock_qty));
+  const activeVariants = getActiveVariants(product);
+  const [selectedVariantId, setSelectedVariantId] = useState<string | null>(
+    activeVariants[0]?.id ?? null
+  );
+  const selectedVariant =
+    activeVariants.find((v) => v.id === selectedVariantId) ?? null;
+  const systemStock = selectedVariant
+    ? selectedVariant.stock_qty
+    : product.stock_qty;
+
+  const [actualStr, setActualStr] = useState(String(systemStock));
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const actualQty = Math.max(Math.trunc(Number(actualStr) || 0), 0);
-  const diff = actualQty - product.stock_qty;
+  const diff = actualQty - systemStock;
+
+  function handleSelectVariant(variantId: string, stockQty: number) {
+    setSelectedVariantId(variantId);
+    setActualStr(String(stockQty));
+  }
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -27,6 +43,7 @@ export function StockAuditModal({ product, onClose }: StockAuditModalProps) {
     startTransition(async () => {
       const res = await recordStockAuditAction({
         productId: product.id,
+        variantId: selectedVariantId,
         actualQty,
         note: note.trim() || undefined,
       });
@@ -42,18 +59,42 @@ export function StockAuditModal({ product, onClose }: StockAuditModalProps) {
   return (
     <ModalSheet
       title="เช็คสต็อกจริง"
-      subtitle={product.name}
+      subtitle={`${product.name}${selectedVariant ? ` (${selectedVariant.label})` : ""}`}
       maxWidth="md"
       onClose={onClose}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
+          {activeVariants.length > 0 ? (
+            <div>
+              <span className="mb-1.5 block text-xs font-medium text-[var(--color-muted-foreground)]">
+                เลือกไซส์ / สีที่ตรวจนับ
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {activeVariants.map((v) => (
+                  <button
+                    key={v.id}
+                    type="button"
+                    onClick={() => handleSelectVariant(v.id, v.stock_qty)}
+                    className={`tabular-nums min-h-9 cursor-pointer rounded-lg border px-3 text-xs font-medium transition-all duration-150 active:scale-95 ${
+                      selectedVariantId === v.id
+                        ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
+                        : "border-[var(--color-border)] bg-white hover:bg-slate-50"
+                    }`}
+                  >
+                    {v.label} ({v.stock_qty})
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
           <div className="grid grid-cols-2 gap-3 rounded-xl border border-[var(--color-border)] bg-slate-50 p-3 text-center">
             <div>
               <p className="text-xs text-[var(--color-muted-foreground)]">
                 ยอดในระบบ
               </p>
               <p className="tabular-nums mt-0.5 text-xl font-bold text-[var(--color-foreground)]">
-                {product.stock_qty}
+                {systemStock}
               </p>
             </div>
             <div>

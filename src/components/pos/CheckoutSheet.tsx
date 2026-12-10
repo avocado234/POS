@@ -16,6 +16,7 @@ import {
 import { PromptPayQr } from "@/components/PromptPayQr";
 import { createSaleAction } from "@/app/(app)/pos/actions";
 import { formatBaht } from "@/lib/format";
+import { formatProductWithVariant, getCartItemKey } from "@/lib/variants";
 import type { CartItem, SalePaymentMethod } from "@/types/database";
 
 interface CheckoutSheetProps {
@@ -110,6 +111,7 @@ export function CheckoutSheet({
       const res = await createSaleAction({
         items: items.map((item) => ({
           product_id: item.productId,
+          variant_id: item.variantId ?? null,
           qty: item.qty,
           unit_price: item.unitPrice,
         })),
@@ -211,19 +213,26 @@ export function CheckoutSheet({
         ) : (
           <div className="flex-1 space-y-4 overflow-y-auto p-4">
             <div className="space-y-2.5">
-              {items.map((item) => (
+              {items.map((item) => {
+                const itemKey =
+                  item.key ?? getCartItemKey(item.productId, item.variantId);
+                const displayName = formatProductWithVariant(
+                  item.name,
+                  item.variantLabel
+                );
+                return (
                 <div
-                  key={item.productId}
+                  key={itemKey}
                   className="rounded-xl border border-[var(--color-border)] bg-slate-50/70 p-3"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <span className="text-sm font-medium text-[var(--color-foreground)]">
-                      {item.name}
+                      {displayName}
                     </span>
                     <button
                       type="button"
-                      onClick={() => onRemoveItem(item.productId)}
-                      aria-label={`ลบ ${item.name}`}
+                      onClick={() => onRemoveItem(itemKey)}
+                      aria-label={`ลบ ${displayName}`}
                       className="cursor-pointer p-1 text-slate-400 hover:text-[var(--color-destructive)]"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -243,7 +252,7 @@ export function CheckoutSheet({
                         value={item.unitPrice}
                         onChange={(e) =>
                           onUpdatePrice(
-                            item.productId,
+                            itemKey,
                             Math.max(Number(e.target.value) || 0, 0)
                           )
                         }
@@ -255,7 +264,7 @@ export function CheckoutSheet({
                       <button
                         type="button"
                         onClick={() =>
-                          onUpdateQty(item.productId, item.qty - 1)
+                          onUpdateQty(itemKey, item.qty - 1)
                         }
                         aria-label="ลดจำนวน"
                         className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[var(--color-border)] bg-white hover:bg-slate-100"
@@ -269,7 +278,7 @@ export function CheckoutSheet({
                         type="button"
                         onClick={() =>
                           onUpdateQty(
-                            item.productId,
+                            itemKey,
                             Math.min(item.qty + 1, item.maxStock)
                           )
                         }
@@ -282,7 +291,8 @@ export function CheckoutSheet({
                     </div>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
 
             <div className="space-y-2 rounded-xl border border-[var(--color-border)] bg-white p-3.5 text-sm">

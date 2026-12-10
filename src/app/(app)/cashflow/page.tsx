@@ -14,7 +14,9 @@ export default async function CashflowPage() {
     requireRole("owner"),
     supabase
       .from("transactions")
-      .select("*")
+      .select(
+        "id, type, category, amount, payment_method, occurred_at, note, receipt_path, is_auto"
+      )
       .order("occurred_at", { ascending: false })
       .limit(1000),
   ]);

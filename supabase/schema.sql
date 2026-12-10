@@ -52,6 +52,21 @@ create table if not exists public.products (
   updated_at timestamptz not null default now()
 );
 
+create table if not exists public.product_variants (
+  id uuid primary key default gen_random_uuid(),
+  product_id uuid not null references public.products(id) on delete cascade,
+  label text not null,
+  stock_qty integer not null default 0 check (stock_qty >= 0),
+  low_stock_threshold integer not null default 5 check (low_stock_threshold >= 0),
+  price_override numeric(12,2) check (price_override >= 0),
+  cost_override numeric(12,2) check (cost_override >= 0),
+  sort_order integer not null default 0,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (product_id, label)
+);
+
 create table if not exists public.sales (
   id uuid primary key default gen_random_uuid(),
   receipt_no text not null unique,
@@ -75,6 +90,8 @@ create table if not exists public.sale_items (
   id uuid primary key default gen_random_uuid(),
   sale_id uuid not null references public.sales(id) on delete cascade,
   product_id uuid not null references public.products(id),
+  variant_id uuid references public.product_variants(id) on delete set null,
+  variant_label text,
   product_name text not null,
   qty integer not null check (qty > 0),
   unit_price numeric(12,2) not null check (unit_price >= 0),
@@ -85,12 +102,13 @@ create table if not exists public.sale_items (
 create table if not exists public.stock_movements (
   id uuid primary key default gen_random_uuid(),
   product_id uuid not null references public.products(id) on delete cascade,
+  variant_id uuid references public.product_variants(id) on delete set null,
+  variant_label text,
   type text not null check (type in ('stock_in', 'sale', 'audit_adjust', 'void_return')),
   qty_change integer not null,
   qty_before integer not null,
   qty_after integer not null,
   note text,
-  receipt_path text,
   reference_sale_id uuid references public.sales(id) on delete set null,
   created_by uuid not null references public.profiles(id),
   created_at timestamptz not null default now()
@@ -192,6 +210,7 @@ alter default privileges in schema public grant usage, select on sequences to au
 -- ----------------------------------------------------------------------------
 create index if not exists idx_profiles_role_active on public.profiles (role, is_active);
 create index if not exists idx_products_active_name on public.products (is_active, name);
+create index if not exists idx_product_variants_product_active on public.product_variants (product_id, is_active, sort_order);
 create index if not exists idx_sales_created_at on public.sales (created_at desc);
 create index if not exists idx_sales_sold_by on public.sales (sold_by);
 create index if not exists idx_sale_items_sale_id on public.sale_items (sale_id);

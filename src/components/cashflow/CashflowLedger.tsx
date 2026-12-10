@@ -1,14 +1,20 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { Plus, Trash2, TrendingUp, TrendingDown, Wallet, ImageIcon } from "lucide-react";
 import { ModalSheet } from "@/components/ui/ModalSheet";
-import { TransactionFormModal } from "@/components/cashflow/TransactionFormModal";
 import {
   deleteTransactionAction,
   getReceiptSignedUrlAction,
 } from "@/app/(app)/cashflow/actions";
+
+const TransactionFormModal = dynamic(() =>
+  import("@/components/cashflow/TransactionFormModal").then(
+    (m) => m.TransactionFormModal
+  )
+);
 import {
   filterItemsByBangkokDate,
   resolvePeriodRange,

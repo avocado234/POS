@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import {
@@ -18,6 +18,7 @@ import {
   calculateInventoryValuation,
   getDeadStockIds,
 } from "@/lib/inventory-metrics";
+import { getActiveVariants } from "@/lib/variants";
 import type { Product, StockMovement, UserRole } from "@/types/database";
 
 const ProductFormModal = dynamic(() =>
@@ -55,6 +56,7 @@ export function InventoryManager({
   role,
 }: InventoryManagerProps) {
   const [query, setQuery] = useState("");
+  const deferredQuery = useDeferredValue(query);
   const [filter, setFilter] = useState<FilterMode>("all");
   const [editingProduct, setEditingProduct] = useState<Product | null | undefined>(
     undefined
@@ -87,7 +89,7 @@ export function InventoryManager({
   );
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = deferredQuery.trim().toLowerCase();
     return products.filter((p) => {
       if (q && !p.name.toLowerCase().includes(q)) return false;
       if (filter === "low") {
@@ -101,7 +103,7 @@ export function InventoryManager({
       }
       return true;
     });
-  }, [products, query, filter, deadStockIds]);
+  }, [products, deferredQuery, filter, deadStockIds]);
 
   const movementsForSelected = useMemo(() => {
     if (!historyProduct) return [];
@@ -236,6 +238,7 @@ export function InventoryManager({
             const outOfStock = product.stock_qty <= 0;
             const lowStock =
               !outOfStock && product.stock_qty <= product.low_stock_threshold;
+            const activeVariants = getActiveVariants(product);
 
             return (
               <div
@@ -291,6 +294,25 @@ export function InventoryManager({
                     </span>
                   </div>
                 </div>
+
+                {activeVariants.length > 0 ? (
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    {activeVariants.map((v) => (
+                      <span
+                        key={v.id}
+                        className={`tabular-nums rounded-md border px-2 py-0.5 text-[11px] font-medium ${
+                          v.stock_qty <= 0
+                            ? "border-red-200 bg-red-50 text-[var(--color-destructive)]"
+                            : v.stock_qty <= v.low_stock_threshold
+                              ? "border-amber-200 bg-amber-50 text-amber-800"
+                              : "border-[var(--color-border)] bg-slate-50 text-slate-700"
+                        }`}
+                      >
+                        {v.label}: {v.stock_qty}
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
 
                 <div className="mt-3 grid grid-cols-4 gap-1.5 border-t border-[var(--color-border)] pt-2.5">
                   <button

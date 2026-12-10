@@ -3,14 +3,22 @@
 import { useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
-import { X, Upload, Trash2 } from "lucide-react";
+import { X, Upload, Trash2, Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import {
   deleteProductAction,
   upsertProductAction,
 } from "@/app/(app)/inventory/actions";
 import { formatBaht } from "@/lib/format";
+import { getActiveVariants } from "@/lib/variants";
 import type { PaymentMethod, Product, UserRole } from "@/types/database";
+
+interface VariantRowState {
+  id?: string;
+  label: string;
+  stockStr: string;
+  priceOverrideStr: string;
+}
 
 const COLOR_SWATCHES = [
   "#334155",
@@ -56,6 +64,21 @@ export function ProductFormModal({
   const [imageUrl, setImageUrl] = useState<string | null>(
     product?.image_url ?? null
   );
+  const initialActiveVariants = product ? getActiveVariants(product) : [];
+  const [hasVariants, setHasVariants] = useState(
+    initialActiveVariants.length > 0
+  );
+  const [variantRows, setVariantRows] = useState<VariantRowState[]>(() =>
+    initialActiveVariants.map((v) => ({
+      id: v.id,
+      label: v.label,
+      stockStr: String(v.stock_qty),
+      priceOverrideStr:
+        v.price_override !== null && v.price_override !== undefined
+          ? String(v.price_override)
+          : "",
+    }))
+  );
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -98,6 +121,27 @@ export function ProductFormModal({
     e.preventDefault();
     setError(null);
 
+    const parsedVariants = hasVariants
+      ? variantRows.map((row) => ({
+          id: row.id,
+          label: row.label.trim(),
+          stockQty: row.id
+            ? undefined
+            : Math.max(Math.trunc(Number(row.stockStr) || 0), 0),
+          priceOverride:
+            row.priceOverrideStr.trim() !== ""
+              ? Math.max(Number(row.priceOverrideStr) || 0, 0)
+              : null,
+        }))
+      : isEditing && initialActiveVariants.length > 0
+        ? []
+        : undefined;
+
+    if (hasVariants && (!parsedVariants || parsedVariants.length === 0)) {
+      setError("กรุณาเพิ่มตัวเลือกไซส์/สีอย่างน้อย 1 รายการ หรือปิดโหมดแยกไซส์");
+      return;
+    }
+
     startTransition(async () => {
       const res = await upsertProductAction({
         id: product?.id,
@@ -105,15 +149,17 @@ export function ProductFormModal({
         defaultPrice: Math.max(Number(defaultPrice) || 0, 0),
         costPrice:
           role === "owner" ? Math.max(Number(costPrice) || 0, 0) : undefined,
-        initialStock: isEditing
-          ? undefined
-          : Math.max(Math.trunc(Number(initialStock) || 0), 0),
+        initialStock:
+          isEditing || hasVariants
+            ? undefined
+            : Math.max(Math.trunc(Number(initialStock) || 0), 0),
         recordInitialExpense:
           !isEditing && role === "owner" ? recordInitialExpense : false,
         paymentMethod,
         lowStockThreshold: Math.max(Math.trunc(Number(lowThreshold) || 0), 0),
         colorTag,
         imageUrl,
+        variants: parsedVariants,
       });
 
       if (!res.ok) {
@@ -203,7 +249,7 @@ export function ProductFormModal({
               />
             </div>
 
-            {!isEditing ? (
+            {!isEditing && !hasVariants ? (
               <div>
                 <label
                   htmlFor="product-stock"
@@ -326,7 +372,7 @@ export function ProductFormModal({
             </div>
           ) : null}
 
-          {!isEditing ? (
+          {!isEditing && !hasVariants ? (
             <div>
               <label
                 htmlFor="product-threshold-new"
@@ -346,6 +392,157 @@ export function ProductFormModal({
               />
             </div>
           ) : null}
+
+          {/* Optional Flexible Variants (Size / Color) */}
+          <div className="space-y-3 rounded-xl border border-[var(--color-border)] bg-slate-50 p-3.5">
+            <label className="flex cursor-pointer items-center justify-between gap-2">
+              <div>
+                <span className="block text-sm font-medium text-[var(--color-foreground)]">
+                  แยกไซส์ / สี (Variants)
+                </span>
+                <span className="text-xs text-[var(--color-muted-foreground)]">
+                  เปิดเมื่อต้องการนับสต็อกแยก S, M, L หรือแยกสี (Freesize ไม่ต้องเปิด)
+                </span>
+              </div>
+              <input
+                type="checkbox"
+                checked={hasVariants}
+                onChange={(e) => {
+                  const next = e.target.checked;
+                  setHasVariants(next);
+                  if (next && variantRows.length === 0) {
+                    setVariantRows([
+                      { label: "S", stockStr: "0", priceOverrideStr: "" },
+                      { label: "M", stockStr: "0", priceOverrideStr: "" },
+                      { label: "L", stockStr: "0", priceOverrideStr: "" },
+                    ]);
+                  }
+                }}
+                className="h-5 w-5 accent-[var(--color-primary)]"
+              />
+            </label>
+
+            {hasVariants ? (
+              <div className="space-y-2.5 border-t border-[var(--color-border)] pt-2.5">
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setVariantRows((prev) => {
+                        const existing = new Set(
+                          prev.map((r) => r.label.toLowerCase())
+                        );
+                        const additions = ["S", "M", "L", "XL"]
+                          .filter((s) => !existing.has(s.toLowerCase()))
+                          .map((s) => ({
+                            label: s,
+                            stockStr: "0",
+                            priceOverrideStr: "",
+                          }));
+                        return [...prev, ...additions];
+                      })
+                    }
+                    className="cursor-pointer rounded-lg border border-[var(--color-border)] bg-white px-2.5 py-1 text-xs font-medium hover:bg-slate-100"
+                  >
+                    + ชุด S / M / L / XL
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setVariantRows((prev) => [
+                        ...prev,
+                        { label: "", stockStr: "0", priceOverrideStr: "" },
+                      ])
+                    }
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[var(--color-border)] bg-white px-2.5 py-1 text-xs font-medium hover:bg-slate-100"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>เพิ่มตัวเลือก</span>
+                  </button>
+                </div>
+
+                <div className="space-y-2">
+                  {variantRows.map((row, idx) => (
+                    <div
+                      key={row.id ?? `new-${idx}`}
+                      className="grid grid-cols-[1fr_4.5rem_5.25rem_2.25rem] items-center gap-1.5"
+                    >
+                      <input
+                        type="text"
+                        required
+                        value={row.label}
+                        onChange={(e) =>
+                          setVariantRows((prev) =>
+                            prev.map((r, i) =>
+                              i === idx ? { ...r, label: e.target.value } : r
+                            )
+                          )
+                        }
+                        placeholder="ไซส์/สี เช่น M, ดำ-L"
+                        className="min-h-9 rounded-lg border border-[var(--color-border)] bg-white px-2.5 text-xs focus:border-[var(--color-primary)] focus:outline-none"
+                      />
+                      {row.id ? (
+                        <span className="tabular-nums rounded-lg bg-white px-2 py-2 text-center text-xs font-semibold text-slate-600">
+                          เหลือ {row.stockStr}
+                        </span>
+                      ) : (
+                        <input
+                          type="number"
+                          min={0}
+                          step="1"
+                          inputMode="numeric"
+                          value={row.stockStr}
+                          onChange={(e) =>
+                            setVariantRows((prev) =>
+                              prev.map((r, i) =>
+                                i === idx
+                                  ? { ...r, stockStr: e.target.value }
+                                  : r
+                              )
+                            )
+                          }
+                          placeholder="สต็อก"
+                          aria-label="สต็อกตั้งต้น"
+                          className="tabular-nums min-h-9 rounded-lg border border-[var(--color-border)] bg-white px-2 text-center text-xs focus:border-[var(--color-primary)] focus:outline-none"
+                        />
+                      )}
+                      <input
+                        type="number"
+                        min={0}
+                        step="1"
+                        inputMode="decimal"
+                        value={row.priceOverrideStr}
+                        onChange={(e) =>
+                          setVariantRows((prev) =>
+                            prev.map((r, i) =>
+                              i === idx
+                                ? { ...r, priceOverrideStr: e.target.value }
+                                : r
+                            )
+                          )
+                        }
+                        placeholder="ราคาพิเศษ"
+                        aria-label="ราคาเฉพาะไซส์ (ไม่บังคับ)"
+                        className="tabular-nums min-h-9 rounded-lg border border-[var(--color-border)] bg-white px-2 text-right text-xs focus:border-[var(--color-primary)] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setVariantRows((prev) =>
+                            prev.filter((_, i) => i !== idx)
+                          )
+                        }
+                        aria-label="ลบตัวเลือก"
+                        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-[var(--color-destructive)]"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </div>
 
           <div>
             <span className="mb-1.5 block text-sm font-medium">

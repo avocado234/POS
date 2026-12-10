@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireRole } from "@/lib/auth/session";
+import { writeServerAuditLog } from "@/lib/audit-server";
 import {
   isValidUsername,
   normalizeUsername,
@@ -126,7 +127,7 @@ const createAccountSchema = z.object({
 export async function createUserAccountAction(
   input: z.infer<typeof createAccountSchema>
 ): Promise<{ ok: boolean; error?: string }> {
-  await requireRole("owner");
+  const owner = await requireRole("owner");
 
   if (!hasServiceRoleKey()) {
     return { ok: false, error: "ยังไม่ได้ตั้งค่า SUPABASE_SERVICE_ROLE_KEY" };
@@ -179,7 +180,16 @@ export async function createUserAccountAction(
     return { ok: false, error: "ชื่อผู้ใช้นี้มีอยู่ในระบบแล้ว" };
   }
 
+  await writeServerAuditLog(
+    admin,
+    owner,
+    "account_create",
+    `สร้างบัญชี @${username} (${parsed.data.displayName} · ${parsed.data.role === "owner" ? "เจ้าของร้าน" : "พนักงาน"})`,
+    { target_user_id: userData.user.id, username, role: parsed.data.role }
+  );
+
   revalidatePath("/settings");
+  revalidatePath("/reports/audit");
   return { ok: true };
 }
 
@@ -203,7 +213,16 @@ export async function toggleUserActiveAction(
     return { ok: false, error: error.message };
   }
 
+  await writeServerAuditLog(
+    supabase,
+    owner,
+    "account_toggle",
+    `${nextActive ? "เปิดใช้งาน" : "ระงับใช้งาน"}บัญชีผู้ใช้`,
+    { target_user_id: targetUserId, is_active: nextActive }
+  );
+
   revalidatePath("/settings");
+  revalidatePath("/reports/audit");
   return { ok: true };
 }
 
@@ -211,7 +230,7 @@ export async function resetUserPasswordAction(
   targetUserId: string,
   newPassword: string
 ): Promise<{ ok: boolean; error?: string }> {
-  await requireRole("owner");
+  const owner = await requireRole("owner");
 
   if (!hasServiceRoleKey()) {
     return { ok: false, error: "ยังไม่ได้ตั้งค่า SUPABASE_SERVICE_ROLE_KEY" };
@@ -229,6 +248,15 @@ export async function resetUserPasswordAction(
   if (error) {
     return { ok: false, error: error.message };
   }
+
+  await writeServerAuditLog(
+    admin,
+    owner,
+    "account_password_reset",
+    "รีเซ็ตรหัสผ่านบัญชีผู้ใช้",
+    { target_user_id: targetUserId }
+  );
+  revalidatePath("/reports/audit");
 
   return { ok: true };
 }

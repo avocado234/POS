@@ -46,6 +46,11 @@ export function MovementHistorySheet({
                       <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
                         {MOVEMENT_LABEL[m.type]}
                       </span>
+                      {m.variant_label ? (
+                        <span className="rounded-md bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                          {m.variant_label}
+                        </span>
+                      ) : null}
                       <span className="text-[11px] text-[var(--color-muted-foreground)]">
                         {formatDateTimeTH(m.created_at)}
                       </span>

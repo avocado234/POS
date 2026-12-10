@@ -1,3 +1,4 @@
+import { getActiveVariants, getCartItemKey } from "@/lib/variants";
 import type { CartItem, HeldBill, Product } from "@/types/database";
 
 export const HELD_BILLS_STORAGE_KEY = "theprow_held_bills_v1";
@@ -51,7 +52,42 @@ export function reconcileHeldBillItems(
 
   for (const item of items) {
     const live = productMap.get(item.productId);
-    if (!live || live.stock_qty <= 0) {
+    if (!live) {
+      warnings.push(`"${item.name}" สินค้าหมดหรือถูกปิดใช้งานแล้ว`);
+      continue;
+    }
+
+    const activeVariants = getActiveVariants(live);
+    if (item.variantId) {
+      const liveVariant = activeVariants.find((v) => v.id === item.variantId);
+      if (!liveVariant || liveVariant.stock_qty <= 0) {
+        warnings.push(
+          `"${live.name} (${item.variantLabel ?? "ตัวเลือก"})" สินค้าหมดหรือถูกปิดใช้งานแล้ว`
+        );
+        continue;
+      }
+
+      const clampedQty = Math.min(item.qty, liveVariant.stock_qty);
+      if (clampedQty < item.qty) {
+        warnings.push(
+          `"${live.name} (${liveVariant.label})" ปรับจำนวนจาก ${item.qty} เหลือ ${clampedQty} ตัวตามสต็อกล่าสุด`
+        );
+      }
+
+      restored.push({
+        ...item,
+        key: getCartItemKey(live.id, liveVariant.id),
+        variantId: liveVariant.id,
+        variantLabel: liveVariant.label,
+        name: live.name,
+        qty: clampedQty,
+        maxStock: liveVariant.stock_qty,
+        colorTag: live.color_tag,
+      });
+      continue;
+    }
+
+    if (live.stock_qty <= 0) {
       warnings.push(`"${item.name}" สินค้าหมดหรือถูกปิดใช้งานแล้ว`);
       continue;
     }
@@ -65,6 +101,7 @@ export function reconcileHeldBillItems(
 
     restored.push({
       ...item,
+      key: getCartItemKey(live.id, null),
       name: live.name,
       qty: clampedQty,
       maxStock: live.stock_qty,

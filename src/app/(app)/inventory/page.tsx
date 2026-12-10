@@ -17,14 +17,14 @@ export default async function InventoryPage() {
       ? supabase
           .from("products")
           .select(
-            "id, name, default_price, cost_price, stock_qty, low_stock_threshold, image_url, color_tag, is_active, created_at, updated_at"
+            "id, name, default_price, cost_price, stock_qty, low_stock_threshold, image_url, color_tag, is_active, created_at, updated_at, product_variants(id, product_id, label, stock_qty, low_stock_threshold, price_override, cost_override, sort_order, is_active, created_at, updated_at)"
           )
           .eq("is_active", true)
           .order("name", { ascending: true })
       : supabase
           .from("products")
           .select(
-            "id, name, default_price, stock_qty, low_stock_threshold, image_url, color_tag, is_active, created_at, updated_at"
+            "id, name, default_price, stock_qty, low_stock_threshold, image_url, color_tag, is_active, created_at, updated_at, product_variants(id, product_id, label, stock_qty, low_stock_threshold, price_override, sort_order, is_active, created_at, updated_at)"
           )
           .eq("is_active", true)
           .order("name", { ascending: true });

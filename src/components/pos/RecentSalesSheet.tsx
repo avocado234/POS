@@ -5,6 +5,7 @@ import { Ban } from "lucide-react";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import { voidSaleAction } from "@/app/(app)/pos/actions";
 import { formatBaht, formatTimeTH } from "@/lib/format";
+import { formatProductWithVariant } from "@/lib/variants";
 import type { Sale, UserRole } from "@/types/database";
 
 interface RecentSalesSheetProps {
@@ -76,7 +77,10 @@ export function RecentSalesSheet({
                       </div>
                       <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
                         {(sale.sale_items ?? [])
-                          .map((i) => `${i.product_name} ×${i.qty}`)
+                          .map(
+                            (i) =>
+                              `${formatProductWithVariant(i.product_name, i.variant_label)} ×${i.qty}`
+                          )
                           .join(", ")}
                       </p>
                     </div>

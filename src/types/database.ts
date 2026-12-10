@@ -32,6 +32,20 @@ export interface StoreIntegrations {
   updated_at: string;
 }
 
+export interface ProductVariant {
+  id: string;
+  product_id: string;
+  label: string;
+  stock_qty: number;
+  low_stock_threshold: number;
+  price_override: number | null;
+  cost_override?: number | null;
+  sort_order: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -44,12 +58,15 @@ export interface Product {
   is_active: boolean;
   created_at: string;
   updated_at: string;
+  product_variants?: ProductVariant[];
 }
 
 export interface SaleItem {
   id: string;
   sale_id: string;
   product_id: string;
+  variant_id?: string | null;
+  variant_label?: string | null;
   product_name: string;
   qty: number;
   unit_price: number;
@@ -80,6 +97,8 @@ export interface Sale {
 export interface StockMovement {
   id: string;
   product_id: string;
+  variant_id?: string | null;
+  variant_label?: string | null;
   type: MovementType;
   qty_change: number;
   qty_before: number;
@@ -124,12 +143,38 @@ export interface DailyClosing {
 }
 
 export interface CartItem {
+  key?: string;
   productId: string;
+  variantId?: string | null;
+  variantLabel?: string | null;
   name: string;
   unitPrice: number;
   qty: number;
   maxStock: number;
   colorTag: string;
+}
+
+export type AuditAction =
+  | "sale_price_override"
+  | "sale_discount"
+  | "sale_void"
+  | "stock_in"
+  | "stock_audit"
+  | "product_update"
+  | "product_delete"
+  | "account_create"
+  | "account_toggle"
+  | "account_password_reset";
+
+export interface AuditLog {
+  id: string;
+  actor_id: string | null;
+  actor_name: string;
+  actor_role: string;
+  action: AuditAction;
+  summary: string;
+  metadata: Record<string, unknown>;
+  created_at: string;
 }
 
 export interface HeldBill {

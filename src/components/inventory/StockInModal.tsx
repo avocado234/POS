@@ -5,6 +5,7 @@ import { ArrowDownToLine } from "lucide-react";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import { recordStockInAction } from "@/app/(app)/inventory/actions";
 import { formatBaht } from "@/lib/format";
+import { getActiveVariants, getEffectiveVariantCost } from "@/lib/variants";
 import type { PaymentMethod, Product, UserRole } from "@/types/database";
 
 interface StockInModalProps {
@@ -14,7 +15,16 @@ interface StockInModalProps {
 }
 
 export function StockInModal({ product, role, onClose }: StockInModalProps) {
-  const unitCost = Number(product.cost_price ?? 0);
+  const activeVariants = getActiveVariants(product);
+  const [selectedVariantId, setSelectedVariantId] = useState<string | null>(
+    activeVariants[0]?.id ?? null
+  );
+  const selectedVariant =
+    activeVariants.find((v) => v.id === selectedVariantId) ?? null;
+  const currentStock = selectedVariant
+    ? selectedVariant.stock_qty
+    : product.stock_qty;
+  const unitCost = getEffectiveVariantCost(product, selectedVariant);
   const [qtyStr, setQtyStr] = useState("10");
   const [recordExpense, setRecordExpense] = useState(role === "owner");
   const [totalCostStr, setTotalCostStr] = useState(() =>
@@ -45,6 +55,7 @@ export function StockInModal({ product, role, onClose }: StockInModalProps) {
     startTransition(async () => {
       const res = await recordStockInAction({
         productId: product.id,
+        variantId: selectedVariantId,
         qty,
         totalCost: role === "owner" && recordExpense ? totalCost : 0,
         recordExpense: role === "owner" && recordExpense,
@@ -63,11 +74,35 @@ export function StockInModal({ product, role, onClose }: StockInModalProps) {
   return (
     <ModalSheet
       title="รับของเข้าสต็อก"
-      subtitle={`${product.name} (คงเหลือปัจจุบัน ${product.stock_qty} ตัว)`}
+      subtitle={`${product.name}${selectedVariant ? ` (${selectedVariant.label})` : ""} (คงเหลือปัจจุบัน ${currentStock} ตัว)`}
       maxWidth="md"
       onClose={onClose}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
+          {activeVariants.length > 0 ? (
+            <div>
+              <span className="mb-1.5 block text-xs font-medium text-[var(--color-muted-foreground)]">
+                เลือกไซส์ / สีที่รับเข้า
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {activeVariants.map((v) => (
+                  <button
+                    key={v.id}
+                    type="button"
+                    onClick={() => setSelectedVariantId(v.id)}
+                    className={`tabular-nums min-h-9 cursor-pointer rounded-lg border px-3 text-xs font-medium transition-all duration-150 active:scale-95 ${
+                      selectedVariantId === v.id
+                        ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
+                        : "border-[var(--color-border)] bg-white hover:bg-slate-50"
+                    }`}
+                  >
+                    {v.label} ({v.stock_qty})
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
           <div>
             <label htmlFor="stock-in-qty" className="mb-1 block text-sm font-medium">
               จำนวนที่รับเข้าเพิ่ม (ตัว)
@@ -93,7 +128,7 @@ export function StockInModal({ product, role, onClose }: StockInModalProps) {
               className="tabular-nums min-h-11 w-full rounded-lg border border-[var(--color-border)] px-3 text-lg font-semibold focus:border-[var(--color-primary)] focus:outline-none"
             />
             <p className="tabular-nums mt-1 text-xs text-[var(--color-muted-foreground)]">
-              ยอดหลังรับเข้า: {product.stock_qty + qty} ตัว
+              ยอดหลังรับเข้า: {currentStock + qty} ตัว
             </p>
           </div>
 
