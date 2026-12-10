@@ -39,13 +39,13 @@ export function RecentSalesSheet({
     <ModalSheet title={`บิลขายวันนี้ (${sales.length})`} onClose={onClose}>
       <div className="space-y-2.5">
           {error ? (
-            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-[var(--color-destructive)]">
+            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-destructive">
               {error}
             </div>
           ) : null}
 
           {sales.length === 0 ? (
-            <p className="py-10 text-center text-sm text-[var(--color-muted-foreground)]">
+            <p className="py-10 text-center text-sm text-muted-foreground">
               วันนี้ยังไม่มีรายการขาย
             </p>
           ) : (
@@ -57,16 +57,16 @@ export function RecentSalesSheet({
                   className={`rounded-xl border p-3.5 ${
                     isVoided
                       ? "border-red-200 bg-red-50/40 opacity-75"
-                      : "border-[var(--color-border)] bg-white"
+                      : "border-border bg-white"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-semibold text-[var(--color-foreground)]">
+                        <span className="text-xs font-semibold text-foreground">
                           {sale.receipt_no}
                         </span>
-                        <span className="text-xs text-[var(--color-muted-foreground)]">
+                        <span className="text-xs text-muted-foreground">
                           {formatTimeTH(sale.created_at)}
                         </span>
                         {isVoided ? (
@@ -75,7 +75,7 @@ export function RecentSalesSheet({
                           </span>
                         ) : null}
                       </div>
-                      <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
+                      <p className="mt-1 text-xs text-muted-foreground">
                         {(sale.sale_items ?? [])
                           .map(
                             (i) =>
@@ -85,10 +85,10 @@ export function RecentSalesSheet({
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="tabular-nums text-sm font-bold text-[var(--color-foreground)]">
+                      <p className="tabular-nums text-sm font-bold text-foreground">
                         {formatBaht(Number(sale.total), true)}
                       </p>
-                      <p className="text-[11px] text-[var(--color-muted-foreground)]">
+                      <p className="text-[11px] text-muted-foreground">
                         {sale.payment_method === "cash"
                           ? "เงินสด"
                           : sale.payment_method === "split"
@@ -99,12 +99,12 @@ export function RecentSalesSheet({
                   </div>
 
                   {role === "owner" && !isVoided ? (
-                    <div className="mt-2.5 flex justify-end border-t border-[var(--color-border)] pt-2">
+                    <div className="mt-2.5 flex justify-end border-t border-border pt-2">
                       <button
                         type="button"
                         disabled={isPending && voidingId === sale.id}
                         onClick={() => handleVoid(sale.id)}
-                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-[var(--color-destructive)] hover:bg-red-50 disabled:opacity-50"
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-destructive hover:bg-red-50 disabled:opacity-50"
                       >
                         <Ban className="h-3.5 w-3.5" />
                         <span>

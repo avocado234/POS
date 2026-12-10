@@ -69,7 +69,7 @@ function SettingsAccordionCard({
       className={`rounded-2xl border bg-white transition-all duration-200 ${
         isOpen
           ? "border-slate-300 shadow-xs"
-          : "border-[var(--color-border)] hover:border-slate-300"
+          : "border-border hover:border-slate-300"
       }`}
     >
       <button
@@ -86,10 +86,10 @@ function SettingsAccordionCard({
             {icon}
           </div>
           <div className="min-w-0">
-            <h2 className="truncate text-sm font-semibold text-[var(--color-foreground)]">
+            <h2 className="truncate text-sm font-semibold text-foreground">
               {title}
             </h2>
-            <p className="truncate text-xs text-[var(--color-muted-foreground)]">
+            <p className="truncate text-xs text-muted-foreground">
               {subtitle}
             </p>
           </div>
@@ -108,7 +108,7 @@ function SettingsAccordionCard({
           ) : null}
           <ChevronDown
             className={`h-4 w-4 text-slate-400 transition-transform duration-250 ease-out ${
-              isOpen ? "rotate-180 text-[var(--color-primary)]" : ""
+              isOpen ? "rotate-180 text-primary" : ""
             }`}
             aria-hidden="true"
           />
@@ -125,7 +125,7 @@ function SettingsAccordionCard({
       >
         <div className="overflow-hidden">
           <div
-            className={`border-t border-[var(--color-border)] px-4 pb-4 pt-4 transition-all duration-250 ease-out ${
+            className={`border-t border-border px-4 pb-4 pt-4 transition-all duration-250 ease-out ${
               isOpen
                 ? "translate-y-0 opacity-100"
                 : "pointer-events-none -translate-y-2 opacity-0"
@@ -340,22 +340,22 @@ export function SettingsView({
   return (
     <div className="animate-fade-in space-y-5">
       <div>
-        <h1 className="text-lg font-bold text-[var(--color-foreground)]">
+        <h1 className="text-lg font-bold text-foreground">
           {isOwner ? "ตั้งค่าร้าน & บัญชีผู้ใช้" : "ข้อมูลบัญชีผู้ใช้"}
         </h1>
-        <p className="text-xs text-[var(--color-muted-foreground)]">
+        <p className="text-xs text-muted-foreground">
           จัดการบัญชีที่กำลังใช้งาน{isOwner ? " และตั้งค่าช่องทางรับเงิน/LINE" : ""}
         </p>
       </div>
 
       {/* Current Account Card */}
-      <section className="rounded-xl border border-[var(--color-border)] bg-white p-4">
+      <section className="rounded-xl border border-border bg-white p-4">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-base font-semibold text-[var(--color-foreground)]">
+            <p className="text-base font-semibold text-foreground">
               {profile.display_name}
             </p>
-            <p className="text-xs text-[var(--color-muted-foreground)]">
+            <p className="text-xs text-muted-foreground">
               ชื่อผู้ใช้: <span className="font-mono">{profile.username}</span> ·{" "}
               {isOwner ? "เจ้าของร้าน" : "พนักงานขาย"}
             </p>
@@ -363,7 +363,7 @@ export function SettingsView({
           <form action={signOutAction}>
             <button
               type="submit"
-              className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3.5 text-xs font-semibold text-[var(--color-destructive)] transition-colors hover:bg-red-100"
+              className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3.5 text-xs font-semibold text-destructive transition-colors hover:bg-red-100"
             >
               <LogOut className="h-4 w-4" />
               <span>ออกจากระบบ</span>
@@ -377,7 +377,7 @@ export function SettingsView({
           {/* Store, PromptPay & Bank QR Settings */}
           <SettingsAccordionCard
             id="store"
-            icon={<Store className="h-4 w-4 text-[var(--color-primary)]" />}
+            icon={<Store className="h-4 w-4 text-primary" />}
             iconBgClass="bg-slate-100"
             title="ข้อมูลร้าน พร้อมเพย์ & QR ธนาคาร"
             subtitle={`${storeName} · ${promptpayId.trim() ? "ตั้งพร้อมเพย์แล้ว" : "ยังไม่ตั้งพร้อมเพย์"}${bankQrUrl ? " · มี QR ธนาคาร" : ""}`}
@@ -390,7 +390,7 @@ export function SettingsView({
               <div>
                 <label
                   htmlFor="setting-store-name"
-                  className="mb-1 block text-xs font-medium text-[var(--color-muted-foreground)]"
+                  className="mb-1 block text-xs font-medium text-muted-foreground"
                 >
                   ชื่อร้าน
                 </label>
@@ -400,7 +400,7 @@ export function SettingsView({
                   required
                   value={storeName}
                   onChange={(e) => setStoreName(e.target.value)}
-                  className="min-h-11 w-full rounded-lg border border-[var(--color-border)] px-3 text-sm focus:border-[var(--color-primary)] focus:outline-none"
+                  className="min-h-11 w-full rounded-lg border border-border px-3 text-sm focus:border-primary focus:outline-none"
                 />
               </div>
 
@@ -408,7 +408,7 @@ export function SettingsView({
                 <div>
                   <label
                     htmlFor="setting-pp-id"
-                    className="mb-1 block text-xs font-medium text-[var(--color-muted-foreground)]"
+                    className="mb-1 block text-xs font-medium text-muted-foreground"
                   >
                     เบอร์พร้อมเพย์ / เลข 13 หลัก
                   </label>
@@ -419,13 +419,13 @@ export function SettingsView({
                     value={promptpayId}
                     onChange={(e) => setPromptpayId(e.target.value)}
                     placeholder="เช่น 0812345678"
-                    className="min-h-11 w-full rounded-lg border border-[var(--color-border)] px-3 text-sm focus:border-[var(--color-primary)] focus:outline-none"
+                    className="min-h-11 w-full rounded-lg border border-border px-3 text-sm focus:border-primary focus:outline-none"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="setting-pp-name"
-                    className="mb-1 block text-xs font-medium text-[var(--color-muted-foreground)]"
+                    className="mb-1 block text-xs font-medium text-muted-foreground"
                   >
                     ชื่อบัญชีรับเงิน (แสดงใต้ QR)
                   </label>
@@ -435,13 +435,13 @@ export function SettingsView({
                     value={promptpayName}
                     onChange={(e) => setPromptpayName(e.target.value)}
                     placeholder="เช่น น.ส. เมย์ ใจดี"
-                    className="min-h-11 w-full rounded-lg border border-[var(--color-border)] px-3 text-sm focus:border-[var(--color-primary)] focus:outline-none"
+                    className="min-h-11 w-full rounded-lg border border-border px-3 text-sm focus:border-primary focus:outline-none"
                   />
                 </div>
               </div>
 
-              <div className="rounded-xl border border-[var(--color-border)] bg-slate-50 p-3">
-                <span className="mb-1.5 block text-xs font-medium text-[var(--color-foreground)]">
+              <div className="rounded-xl border border-border bg-slate-50 p-3">
+                <span className="mb-1.5 block text-xs font-medium text-foreground">
                   รูป QR ธนาคารของร้าน (ทางเลือกเสริมนอกจากพร้อมเพย์)
                 </span>
                 <div className="flex flex-wrap items-center gap-3">
@@ -451,10 +451,10 @@ export function SettingsView({
                       alt="ตัวอย่างรูป QR ธนาคาร"
                       width={80}
                       height={80}
-                      className="h-20 w-20 rounded-lg border border-[var(--color-border)] bg-white object-contain"
+                      className="h-20 w-20 rounded-lg border border-border bg-white object-contain"
                     />
                   ) : null}
-                  <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-[var(--color-border)] bg-white px-3 text-xs font-medium hover:bg-slate-100">
+                  <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-border bg-white px-3 text-xs font-medium hover:bg-slate-100">
                     <Upload className="h-4 w-4" />
                     <span>
                       {uploadingQr ? "กำลังอัปโหลด..." : "อัปโหลดรูป QR ธนาคาร"}
@@ -471,7 +471,7 @@ export function SettingsView({
                     <button
                       type="button"
                       onClick={() => setBankQrUrl(null)}
-                      className="cursor-pointer text-xs text-[var(--color-destructive)] hover:underline"
+                      className="cursor-pointer text-xs text-destructive hover:underline"
                     >
                       ลบรูป QR
                     </button>
@@ -481,7 +481,7 @@ export function SettingsView({
 
               {openSection === "store" && promptpayId.trim() ? (
                 <div className="pt-1">
-                  <p className="mb-1.5 text-xs text-[var(--color-muted-foreground)]">
+                  <p className="mb-1.5 text-xs text-muted-foreground">
                     ตัวอย่าง QR พร้อมเพย์:
                   </p>
                   <PromptPayQr
@@ -492,7 +492,7 @@ export function SettingsView({
               ) : null}
 
               {storeErr ? (
-                <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-[var(--color-destructive)]">
+                <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-destructive">
                   {storeErr}
                 </div>
               ) : null}
@@ -506,7 +506,7 @@ export function SettingsView({
               <button
                 type="submit"
                 disabled={isPending || uploadingQr}
-                className="min-h-11 w-full cursor-pointer rounded-xl bg-[var(--color-primary)] text-sm font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-60"
+                className="min-h-11 w-full cursor-pointer rounded-xl bg-primary text-sm font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-60"
               >
                 {isPending ? "กำลังบันทึก..." : "บันทึกข้อมูลร้าน"}
               </button>
@@ -536,7 +536,7 @@ export function SettingsView({
               setOpenSection((prev) => (prev === "line" ? null : "line"))
             }
           >
-            <p className="mb-3 text-xs text-[var(--color-muted-foreground)]">
+            <p className="mb-3 text-xs text-muted-foreground">
               ใช้ LINE Messaging API (ฟรี) เพื่อส่งสรุปยอดขาย + รายการเสื้อผ้าที่ขายได้ในแต่ละวันเข้าแชทหรือกลุ่ม LINE ของเจ้าของร้าน
             </p>
 
@@ -544,7 +544,7 @@ export function SettingsView({
               <div>
                 <label
                   htmlFor="line-token"
-                  className="mb-1 block text-xs font-medium text-[var(--color-muted-foreground)]"
+                  className="mb-1 block text-xs font-medium text-muted-foreground"
                 >
                   Channel Access Token (Long-lived)
                 </label>
@@ -554,14 +554,14 @@ export function SettingsView({
                   value={lineToken}
                   onChange={(e) => setLineToken(e.target.value)}
                   placeholder="วาง Channel Access Token จาก LINE Developers"
-                  className="min-h-10 w-full rounded-lg border border-[var(--color-border)] px-3 text-xs focus:border-[var(--color-primary)] focus:outline-none"
+                  className="min-h-10 w-full rounded-lg border border-border px-3 text-xs focus:border-primary focus:outline-none"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="line-target"
-                  className="mb-1 block text-xs font-medium text-[var(--color-muted-foreground)]"
+                  className="mb-1 block text-xs font-medium text-muted-foreground"
                 >
                   User ID หรือ Group ID ปลายทาง
                 </label>
@@ -571,22 +571,22 @@ export function SettingsView({
                   value={lineTargetId}
                   onChange={(e) => setLineTargetId(e.target.value)}
                   placeholder="เช่น Uxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-                  className="min-h-10 w-full rounded-lg border border-[var(--color-border)] px-3 text-xs focus:border-[var(--color-primary)] focus:outline-none"
+                  className="min-h-10 w-full rounded-lg border border-border px-3 text-xs focus:border-primary focus:outline-none"
                 />
               </div>
 
-              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-[var(--color-border)] bg-slate-50 p-3">
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-border bg-slate-50 p-3">
                 <input
                   type="checkbox"
                   checked={autoLineSummaryEnabled}
                   onChange={(e) => setAutoLineSummaryEnabled(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[var(--color-primary)]"
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary"
                 />
                 <span className="text-xs">
-                  <span className="block font-semibold text-[var(--color-foreground)]">
+                  <span className="block font-semibold text-foreground">
                     ส่งสรุปยอดขายอัตโนมัติทุกวันเวลา 05:00 น.
                   </span>
-                  <span className="block text-[11px] text-[var(--color-muted-foreground)]">
+                  <span className="block text-[11px] text-muted-foreground">
                     สรุปรอบขาย 17:00 – 05:00 น. (ข้ามวันที่ไม่มีบิลขาย)
                     {storeIntegrations?.last_auto_summary_at
                       ? ` · ส่งล่าสุด ${formatDateTimeTH(storeIntegrations.last_auto_summary_at)}`
@@ -596,7 +596,7 @@ export function SettingsView({
               </label>
 
               {lineErr ? (
-                <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-[var(--color-destructive)]">
+                <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-destructive">
                   {lineErr}
                 </div>
               ) : null}
@@ -611,7 +611,7 @@ export function SettingsView({
                 <button
                   type="submit"
                   disabled={isPending}
-                  className="min-h-10 cursor-pointer rounded-xl bg-[var(--color-primary)] text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+                  className="min-h-10 cursor-pointer rounded-xl bg-primary text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
                 >
                   บันทึกค่า LINE
                 </button>
@@ -631,7 +631,7 @@ export function SettingsView({
           {/* User Accounts Management */}
           <SettingsAccordionCard
             id="accounts"
-            icon={<Shield className="h-4 w-4 text-[var(--color-primary)]" />}
+            icon={<Shield className="h-4 w-4 text-primary" />}
             iconBgClass="bg-slate-100"
             title="บัญชีพนักงาน & เจ้าของร้าน"
             subtitle={`ทั้งหมด ${accounts.length} บัญชี (${accounts.filter((a) => a.is_active).length} ใช้งานอยู่)`}
@@ -645,13 +645,13 @@ export function SettingsView({
             <div className="space-y-4">
               <form
               onSubmit={handleCreateAccount}
-              className="space-y-3 rounded-xl border border-[var(--color-border)] bg-slate-50 p-3.5"
+              className="space-y-3 rounded-xl border border-border bg-slate-50 p-3.5"
             >
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label
                     htmlFor="new-display-name"
-                    className="mb-1 block text-xs font-medium text-[var(--color-muted-foreground)]"
+                    className="mb-1 block text-xs font-medium text-muted-foreground"
                   >
                     ชื่อพนักงาน / เจ้าของร้าน
                   </label>
@@ -662,13 +662,13 @@ export function SettingsView({
                     value={newDisplayName}
                     onChange={(e) => setNewDisplayName(e.target.value)}
                     placeholder="เช่น น้องฟ้า (พนักงาน)"
-                    className="min-h-10 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-sm focus:border-[var(--color-primary)] focus:outline-none"
+                    className="min-h-10 w-full rounded-lg border border-border bg-white px-3 text-sm focus:border-primary focus:outline-none"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="new-role"
-                    className="mb-1 block text-xs font-medium text-[var(--color-muted-foreground)]"
+                    className="mb-1 block text-xs font-medium text-muted-foreground"
                   >
                     สิทธิ์การใช้งาน
                   </label>
@@ -676,7 +676,7 @@ export function SettingsView({
                     id="new-role"
                     value={newRole}
                     onChange={(e) => setNewRole(e.target.value as UserRole)}
-                    className="min-h-10 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-sm focus:border-[var(--color-primary)] focus:outline-none"
+                    className="min-h-10 w-full rounded-lg border border-border bg-white px-3 text-sm focus:border-primary focus:outline-none"
                   >
                     <option value="staff">
                       พนักงานขาย (ขายหน้าร้าน + เช็คของ)
@@ -692,7 +692,7 @@ export function SettingsView({
                 <div>
                   <label
                     htmlFor="new-username"
-                    className="mb-1 block text-xs font-medium text-[var(--color-muted-foreground)]"
+                    className="mb-1 block text-xs font-medium text-muted-foreground"
                   >
                     ชื่อผู้ใช้ล็อกอิน (ภาษาอังกฤษ)
                   </label>
@@ -704,13 +704,13 @@ export function SettingsView({
                     value={newUsername}
                     onChange={(e) => setNewUsername(e.target.value)}
                     placeholder="เช่น staff1"
-                    className="min-h-10 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-sm focus:border-[var(--color-primary)] focus:outline-none"
+                    className="min-h-10 w-full rounded-lg border border-border bg-white px-3 text-sm focus:border-primary focus:outline-none"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="new-password"
-                    className="mb-1 block text-xs font-medium text-[var(--color-muted-foreground)]"
+                    className="mb-1 block text-xs font-medium text-muted-foreground"
                   >
                     รหัสผ่าน (อย่างน้อย 6 ตัว)
                   </label>
@@ -722,7 +722,7 @@ export function SettingsView({
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="••••••"
-                    className="min-h-10 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-sm focus:border-[var(--color-primary)] focus:outline-none"
+                    className="min-h-10 w-full rounded-lg border border-border bg-white px-3 text-sm focus:border-primary focus:outline-none"
                   />
                 </div>
               </div>
@@ -730,7 +730,7 @@ export function SettingsView({
               <button
                 type="submit"
                 disabled={isPending}
-                className="inline-flex min-h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[var(--color-accent)] px-4 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                className="inline-flex min-h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-accent px-4 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
               >
                 <UserPlus className="h-4 w-4" />
                 <span>สร้างบัญชีผู้ใช้ใหม่</span>
@@ -738,7 +738,7 @@ export function SettingsView({
             </form>
 
             {acctErr ? (
-              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-[var(--color-destructive)]">
+              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-destructive">
                 {acctErr}
               </div>
             ) : null}
@@ -748,7 +748,7 @@ export function SettingsView({
               </div>
             ) : null}
 
-            <div className="divide-y divide-[var(--color-border)]">
+            <div className="divide-y divide-border">
               {accounts.map((acc) => {
                 const isSelf = acc.id === profile.id;
                 return (
@@ -756,7 +756,7 @@ export function SettingsView({
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="truncate text-sm font-semibold text-[var(--color-foreground)]">
+                          <span className="truncate text-sm font-semibold text-foreground">
                             {acc.display_name}
                           </span>
                           <span
@@ -774,7 +774,7 @@ export function SettingsView({
                             </span>
                           ) : null}
                         </div>
-                        <p className="font-mono text-xs text-[var(--color-muted-foreground)]">
+                        <p className="font-mono text-xs text-muted-foreground">
                           @{acc.username}
                         </p>
                       </div>
@@ -788,7 +788,7 @@ export function SettingsView({
                             );
                             setResetPasswordVal("");
                           }}
-                          className="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-lg border border-[var(--color-border)] px-2.5 text-xs font-medium hover:bg-slate-50"
+                          className="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-lg border border-border px-2.5 text-xs font-medium hover:bg-slate-50"
                         >
                           <KeyRound className="h-3.5 w-3.5" />
                           <span>เปลี่ยนรหัส</span>
@@ -800,7 +800,7 @@ export function SettingsView({
                             onClick={() => handleToggleActive(acc)}
                             className={`inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-lg px-2.5 text-xs font-medium ${
                               acc.is_active
-                                ? "border border-red-200 text-[var(--color-destructive)] hover:bg-red-50"
+                                ? "border border-red-200 text-destructive hover:bg-red-50"
                                 : "border border-emerald-200 text-emerald-800 hover:bg-emerald-50"
                             }`}
                           >
@@ -828,13 +828,13 @@ export function SettingsView({
                           value={resetPasswordVal}
                           onChange={(e) => setResetPasswordVal(e.target.value)}
                           placeholder="รหัสผ่านใหม่ (อย่างน้อย 6 ตัว)"
-                          className="min-h-9 flex-1 rounded-lg border border-[var(--color-border)] bg-white px-2.5 text-xs"
+                          className="min-h-9 flex-1 rounded-lg border border-border bg-white px-2.5 text-xs"
                         />
                         <button
                           type="button"
                           disabled={isPending || resetPasswordVal.length < 6}
                           onClick={() => handleResetPassword(acc.id)}
-                          className="min-h-9 cursor-pointer rounded-lg bg-[var(--color-primary)] px-3 text-xs font-medium text-white disabled:opacity-50"
+                          className="min-h-9 cursor-pointer rounded-lg bg-primary px-3 text-xs font-medium text-white disabled:opacity-50"
                         >
                           บันทึก
                         </button>

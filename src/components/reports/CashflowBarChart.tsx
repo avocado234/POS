@@ -53,7 +53,7 @@ export function CashflowBarChart({ points }: CashflowBarChartProps) {
 
   if (points.length === 0) {
     return (
-      <p className="py-8 text-center text-xs text-[var(--color-muted-foreground)]">
+      <p className="py-8 text-center text-xs text-muted-foreground">
         ยังไม่มีข้อมูลกราฟในช่วงเวลานี้
       </p>
     );
@@ -106,19 +106,19 @@ export function CashflowBarChart({ points }: CashflowBarChartProps) {
   return (
     <div className="space-y-2.5">
       {/* Selected day summary strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-muted)]/60 px-3 py-2 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/60 px-3 py-2 text-xs">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="font-semibold text-[var(--color-foreground)]">
+          <span className="font-semibold text-foreground">
             วันที่ {activePoint.label}
           </span>
           <span className="tabular-nums font-medium text-emerald-700">
             รับ {formatBaht(activePoint.income)}
           </span>
-          <span className="tabular-nums font-medium text-[var(--color-destructive)]">
+          <span className="tabular-nums font-medium text-destructive">
             จ่าย {formatBaht(activePoint.expense)}
           </span>
         </div>
-        <div className="flex items-center gap-3 text-[11px] text-[var(--color-muted-foreground)]">
+        <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
           <span className="flex items-center gap-1">
             <span className="h-2 w-2 rounded-full bg-emerald-600" />
             รายรับ
@@ -131,7 +131,7 @@ export function CashflowBarChart({ points }: CashflowBarChartProps) {
       </div>
 
       {!hasAnyValue ? (
-        <div className="rounded-xl border border-dashed border-[var(--color-border)] py-8 text-center text-xs text-[var(--color-muted-foreground)]">
+        <div className="rounded-xl border border-dashed border-border py-8 text-center text-xs text-muted-foreground">
           ยังไม่มีรายการรับ–จ่ายในช่วงเวลานี้ (เมื่อมีบิลขายหรือรายจ่าย กราฟเส้นจะแสดงอัตโนมัติ)
         </div>
       ) : (

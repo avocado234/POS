@@ -22,7 +22,7 @@ export function HeldBillsSheet({
     <ModalSheet title={`บิลที่พักไว้ (${bills.length})`} onClose={onClose}>
       <div className="space-y-2.5">
         {bills.length === 0 ? (
-          <p className="py-10 text-center text-sm text-[var(--color-muted-foreground)]">
+          <p className="py-10 text-center text-sm text-muted-foreground">
             ยังไม่มีบิลที่พักไว้
           </p>
         ) : (
@@ -37,37 +37,37 @@ export function HeldBillsSheet({
             return (
               <div
                 key={bill.id}
-                className="rounded-xl border border-[var(--color-border)] bg-white p-3.5"
+                className="rounded-xl border border-border bg-white p-3.5"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold text-[var(--color-foreground)]">
+                      <span className="text-sm font-semibold text-foreground">
                         {bill.label || `บิลพัก #${bills.length - index}`}
                       </span>
-                      <span className="text-xs text-[var(--color-muted-foreground)]">
+                      <span className="text-xs text-muted-foreground">
                         {formatTimeTH(bill.createdAt)}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
+                    <p className="mt-1 text-xs text-muted-foreground">
                       {bill.items.map((i) => `${i.name} ×${i.qty}`).join(", ")}
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="tabular-nums text-sm font-bold text-[var(--color-foreground)]">
+                    <p className="tabular-nums text-sm font-bold text-foreground">
                       {formatBaht(netAmt, true)}
                     </p>
-                    <p className="tabular-nums text-[11px] text-[var(--color-muted-foreground)]">
+                    <p className="tabular-nums text-[11px] text-muted-foreground">
                       {totalQty} ตัว
                     </p>
                   </div>
                 </div>
 
-                <div className="mt-3 flex items-center justify-end gap-2 border-t border-[var(--color-border)] pt-2.5">
+                <div className="mt-3 flex items-center justify-end gap-2 border-t border-border pt-2.5">
                   <button
                     type="button"
                     onClick={() => onDelete(bill.id)}
-                    className="inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-[var(--color-destructive)] hover:bg-red-50"
+                    className="inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-destructive hover:bg-red-50"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     <span>ลบ</span>
@@ -75,7 +75,7 @@ export function HeldBillsSheet({
                   <button
                     type="button"
                     onClick={() => onRestore(bill)}
-                    className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--color-primary)] px-3 text-xs font-semibold text-white hover:bg-slate-800"
+                    className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-white hover:bg-slate-800"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                     <span>เรียกคืนมาคิดเงิน</span>

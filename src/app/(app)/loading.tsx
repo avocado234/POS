@@ -15,7 +15,7 @@ export default function AppLoadingSkeleton() {
         {[1, 2, 3, 4].map((idx) => (
           <div
             key={idx}
-            className="overflow-hidden rounded-xl border border-[var(--color-border)] bg-white"
+            className="overflow-hidden rounded-xl border border-border bg-white"
           >
             <div className="h-28 w-full animate-pulse bg-slate-100" />
             <div className="space-y-2 p-3">

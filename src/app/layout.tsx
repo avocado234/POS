@@ -41,7 +41,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="th" className={ibmPlexSansThai.variable}>
-      <body className="min-h-dvh antialiased bg-[var(--color-background)] text-[var(--color-foreground)]">
+      <body className="min-h-dvh antialiased bg-background text-foreground">
         {children}
       </body>
     </html>

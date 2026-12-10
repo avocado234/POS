@@ -141,8 +141,8 @@ export function TransactionFormModal({ onClose }: TransactionFormModalProps) {
               onClick={() => handleTypeChange("expense")}
               className={`min-h-11 cursor-pointer rounded-xl border text-sm font-semibold ${
                 type === "expense"
-                  ? "border-[var(--color-destructive)] bg-[var(--color-destructive)] text-white"
-                  : "border-[var(--color-border)] bg-white"
+                  ? "border-destructive bg-destructive text-white"
+                  : "border-border bg-white"
               }`}
             >
               รายจ่าย
@@ -152,8 +152,8 @@ export function TransactionFormModal({ onClose }: TransactionFormModalProps) {
               onClick={() => handleTypeChange("income")}
               className={`min-h-11 cursor-pointer rounded-xl border text-sm font-semibold ${
                 type === "income"
-                  ? "border-[var(--color-accent)] bg-[var(--color-accent)] text-white"
-                  : "border-[var(--color-border)] bg-white"
+                  ? "border-accent bg-accent text-white"
+                  : "border-border bg-white"
               }`}
             >
               รายรับ
@@ -161,7 +161,7 @@ export function TransactionFormModal({ onClose }: TransactionFormModalProps) {
           </div>
 
           <div>
-            <span className="mb-1.5 block text-xs font-medium text-[var(--color-muted-foreground)]">
+            <span className="mb-1.5 block text-xs font-medium text-muted-foreground">
               หมวดหมู่
             </span>
             <div className="flex flex-wrap gap-1.5">
@@ -172,8 +172,8 @@ export function TransactionFormModal({ onClose }: TransactionFormModalProps) {
                   onClick={() => setCategory(cat)}
                   className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-medium ${
                     category === cat
-                      ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
-                      : "border-[var(--color-border)] bg-white text-[var(--color-foreground)] hover:bg-slate-50"
+                      ? "border-primary bg-primary text-white"
+                      : "border-border bg-white text-foreground hover:bg-slate-50"
                   }`}
                 >
                   {cat}
@@ -196,13 +196,13 @@ export function TransactionFormModal({ onClose }: TransactionFormModalProps) {
               value={amountStr}
               onChange={(e) => setAmountStr(e.target.value)}
               placeholder="0.00"
-              className="tabular-nums min-h-12 w-full rounded-lg border border-[var(--color-border)] px-3 text-xl font-bold focus:border-[var(--color-primary)] focus:outline-none"
+              className="tabular-nums min-h-12 w-full rounded-lg border border-border px-3 text-xl font-bold focus:border-primary focus:outline-none"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="tx-date" className="mb-1 block text-xs font-medium text-[var(--color-muted-foreground)]">
+              <label htmlFor="tx-date" className="mb-1 block text-xs font-medium text-muted-foreground">
                 วันที่
               </label>
               <input
@@ -211,11 +211,11 @@ export function TransactionFormModal({ onClose }: TransactionFormModalProps) {
                 required
                 value={dateStr}
                 onChange={(e) => setDateStr(e.target.value)}
-                className="min-h-10 w-full rounded-lg border border-[var(--color-border)] px-2.5 text-sm focus:border-[var(--color-primary)] focus:outline-none"
+                className="min-h-10 w-full rounded-lg border border-border px-2.5 text-sm focus:border-primary focus:outline-none"
               />
             </div>
             <div>
-              <span className="mb-1 block text-xs font-medium text-[var(--color-muted-foreground)]">
+              <span className="mb-1 block text-xs font-medium text-muted-foreground">
                 ช่องทาง
               </span>
               <div className="grid grid-cols-2 gap-1.5">
@@ -224,8 +224,8 @@ export function TransactionFormModal({ onClose }: TransactionFormModalProps) {
                   onClick={() => setPaymentMethod("cash")}
                   className={`min-h-10 cursor-pointer rounded-lg border text-xs font-medium ${
                     paymentMethod === "cash"
-                      ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
-                      : "border-[var(--color-border)] bg-white"
+                      ? "border-primary bg-primary text-white"
+                      : "border-border bg-white"
                   }`}
                 >
                   เงินสด
@@ -235,8 +235,8 @@ export function TransactionFormModal({ onClose }: TransactionFormModalProps) {
                   onClick={() => setPaymentMethod("transfer")}
                   className={`min-h-10 cursor-pointer rounded-lg border text-xs font-medium ${
                     paymentMethod === "transfer"
-                      ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
-                      : "border-[var(--color-border)] bg-white"
+                      ? "border-primary bg-primary text-white"
+                      : "border-border bg-white"
                   }`}
                 >
                   โอน
@@ -246,7 +246,7 @@ export function TransactionFormModal({ onClose }: TransactionFormModalProps) {
           </div>
 
           <div>
-            <label htmlFor="tx-note" className="mb-1 block text-xs font-medium text-[var(--color-muted-foreground)]">
+            <label htmlFor="tx-note" className="mb-1 block text-xs font-medium text-muted-foreground">
               รายละเอียดเพิ่มเติม (ไม่บังคับ)
             </label>
             <input
@@ -255,13 +255,13 @@ export function TransactionFormModal({ onClose }: TransactionFormModalProps) {
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="เช่น ค่าเช่าล็อคเดือนนี้"
-              className="min-h-10 w-full rounded-lg border border-[var(--color-border)] px-3 text-sm focus:border-[var(--color-primary)] focus:outline-none"
+              className="min-h-10 w-full rounded-lg border border-border px-3 text-sm focus:border-primary focus:outline-none"
             />
           </div>
 
           {type === "expense" ? (
-            <div className="rounded-xl border border-[var(--color-border)] bg-slate-50 p-3">
-              <span className="mb-1.5 block text-xs font-medium text-[var(--color-foreground)]">
+            <div className="rounded-xl border border-border bg-slate-50 p-3">
+              <span className="mb-1.5 block text-xs font-medium text-foreground">
                 แนบรูปบิล / ใบเสร็จ (ไม่บังคับ · เฉพาะเจ้าของร้าน)
               </span>
               {receiptPreview ? (
@@ -272,19 +272,19 @@ export function TransactionFormModal({ onClose }: TransactionFormModalProps) {
                     width={64}
                     height={64}
                     unoptimized
-                    className="h-16 w-16 rounded-lg border border-[var(--color-border)] bg-white object-cover"
+                    className="h-16 w-16 rounded-lg border border-border bg-white object-cover"
                   />
                   <button
                     type="button"
                     onClick={handleClearReceipt}
-                    className="inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 text-xs font-medium text-[var(--color-destructive)] hover:bg-red-50"
+                    className="inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 text-xs font-medium text-destructive hover:bg-red-50"
                   >
                     <X className="h-3.5 w-3.5" />
                     <span>ลบรูป</span>
                   </button>
                 </div>
               ) : (
-                <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-[var(--color-border)] bg-white px-3 text-xs font-medium hover:bg-slate-100">
+                <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-border bg-white px-3 text-xs font-medium hover:bg-slate-100">
                   <Upload className="h-4 w-4" />
                   <span>
                     {uploadingReceipt ? "กำลังย่อและอัปโหลด..." : "ถ่าย / เลือกรูปบิล"}
@@ -302,7 +302,7 @@ export function TransactionFormModal({ onClose }: TransactionFormModalProps) {
           ) : null}
 
           {error ? (
-            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-[var(--color-destructive)]">
+            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-destructive">
               {error}
             </div>
           ) : null}
@@ -310,7 +310,7 @@ export function TransactionFormModal({ onClose }: TransactionFormModalProps) {
           <button
             type="submit"
             disabled={isPending || uploadingReceipt}
-            className="min-h-12 w-full cursor-pointer rounded-xl bg-[var(--color-primary)] font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+            className="min-h-12 w-full cursor-pointer rounded-xl bg-primary font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
           >
             {isPending ? "กำลังบันทึก..." : "บันทึกรายการ"}
           </button>

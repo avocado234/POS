@@ -103,17 +103,17 @@ export function CashflowLedger({
     <div className="animate-fade-in space-y-4">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h1 className="text-lg font-bold text-[var(--color-foreground)]">
+          <h1 className="text-lg font-bold text-foreground">
             รายรับ - รายจ่ายร้านค้า
           </h1>
-          <p className="text-xs text-[var(--color-muted-foreground)]">
+          <p className="text-xs text-muted-foreground">
             เฉพาะเจ้าของร้าน · ยอดขายหน้าร้านบันทึกให้อัตโนมัติ
           </p>
         </div>
         <button
           type="button"
           onClick={() => setShowModal(true)}
-          className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-3.5 text-xs font-semibold text-white transition-all duration-150 hover:bg-slate-800 active:scale-95"
+          className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-semibold text-white transition-all duration-150 hover:bg-slate-800 active:scale-95"
         >
           <Plus className="h-4 w-4" />
           <span>จดเพิ่ม</span>
@@ -137,8 +137,8 @@ export function CashflowLedger({
             onClick={() => setPeriod(item.key)}
             className={`min-h-9 cursor-pointer rounded-lg border px-3 text-xs font-medium transition-all duration-150 active:scale-95 ${
               period === item.key
-                ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
-                : "border-[var(--color-border)] bg-white hover:bg-slate-50"
+                ? "border-primary bg-primary text-white"
+                : "border-border bg-white hover:bg-slate-50"
             }`}
           >
             {item.label}
@@ -147,28 +147,28 @@ export function CashflowLedger({
       </div>
 
       {period === "custom" ? (
-        <div className="animate-slide-up flex flex-wrap items-center gap-2 rounded-xl border border-[var(--color-border)] bg-white p-3">
+        <div className="animate-slide-up flex flex-wrap items-center gap-2 rounded-xl border border-border bg-white p-3">
           <input
             type="date"
             value={customStart}
             onChange={(e) => setCustomStart(e.target.value)}
-            className="min-h-9 rounded-lg border border-[var(--color-border)] px-2.5 text-xs"
+            className="min-h-9 rounded-lg border border-border px-2.5 text-xs"
           />
-          <span className="text-xs text-[var(--color-muted-foreground)]">
+          <span className="text-xs text-muted-foreground">
             ถึง
           </span>
           <input
             type="date"
             value={customEnd}
             onChange={(e) => setCustomEnd(e.target.value)}
-            className="min-h-9 rounded-lg border border-[var(--color-border)] px-2.5 text-xs"
+            className="min-h-9 rounded-lg border border-border px-2.5 text-xs"
           />
         </div>
       ) : null}
 
       <div key={period} className="animate-slide-up grid grid-cols-3 gap-2.5">
-        <div className="rounded-xl border border-[var(--color-border)] bg-white p-3">
-          <div className="flex items-center gap-1 text-[11px] text-[var(--color-muted-foreground)]">
+        <div className="rounded-xl border border-border bg-white p-3">
+          <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
             <TrendingUp className="h-3.5 w-3.5 text-emerald-600" />
             <span>รายรับ</span>
           </div>
@@ -176,25 +176,25 @@ export function CashflowLedger({
             {formatBaht(summary.income)}
           </p>
         </div>
-        <div className="rounded-xl border border-[var(--color-border)] bg-white p-3">
-          <div className="flex items-center gap-1 text-[11px] text-[var(--color-muted-foreground)]">
+        <div className="rounded-xl border border-border bg-white p-3">
+          <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
             <TrendingDown className="h-3.5 w-3.5 text-red-600" />
             <span>รายจ่าย</span>
           </div>
-          <p className="tabular-nums mt-1 text-base font-bold text-[var(--color-destructive)] sm:text-lg">
+          <p className="tabular-nums mt-1 text-base font-bold text-destructive sm:text-lg">
             {formatBaht(summary.expense)}
           </p>
         </div>
-        <div className="rounded-xl border border-[var(--color-border)] bg-white p-3">
-          <div className="flex items-center gap-1 text-[11px] text-[var(--color-muted-foreground)]">
+        <div className="rounded-xl border border-border bg-white p-3">
+          <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
             <Wallet className="h-3.5 w-3.5 text-slate-600" />
             <span>คงเหลือ</span>
           </div>
           <p
             className={`tabular-nums mt-1 text-base font-bold sm:text-lg ${
               summary.net >= 0
-                ? "text-[var(--color-foreground)]"
-                : "text-[var(--color-destructive)]"
+                ? "text-foreground"
+                : "text-destructive"
             }`}
           >
             {formatBaht(summary.net)}
@@ -217,8 +217,8 @@ export function CashflowLedger({
             onClick={() => setTypeFilter(tab.key)}
             className={`min-h-8 cursor-pointer rounded-lg border px-3 text-xs font-medium transition-all duration-150 active:scale-95 ${
               typeFilter === tab.key
-                ? "border-[var(--color-primary)] bg-slate-900 text-white"
-                : "border-[var(--color-border)] bg-white text-[var(--color-foreground)]"
+                ? "border-primary bg-slate-900 text-white"
+                : "border-border bg-white text-foreground"
             }`}
           >
             {tab.label}
@@ -227,7 +227,7 @@ export function CashflowLedger({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-[var(--color-border)] bg-white p-8 text-center text-sm text-[var(--color-muted-foreground)]">
+        <div className="rounded-xl border border-dashed border-border bg-white p-8 text-center text-sm text-muted-foreground">
           ยังไม่มีรายการรับ-จ่ายในช่วงเวลานี้
         </div>
       ) : (
@@ -237,11 +237,11 @@ export function CashflowLedger({
             return (
               <div
                 key={tx.id}
-                className="flex items-center justify-between gap-3 rounded-xl border border-[var(--color-border)] bg-white p-3.5"
+                className="flex items-center justify-between gap-3 rounded-xl border border-border bg-white p-3.5"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-sm font-semibold text-[var(--color-foreground)]">
+                    <span className="text-sm font-semibold text-foreground">
                       {tx.category}
                     </span>
                     {tx.is_auto ? (
@@ -263,7 +263,7 @@ export function CashflowLedger({
                       </button>
                     ) : null}
                   </div>
-                  <p className="mt-0.5 truncate text-xs text-[var(--color-muted-foreground)]">
+                  <p className="mt-0.5 truncate text-xs text-muted-foreground">
                     {formatDateTimeTH(tx.occurred_at)}
                     {tx.note ? ` · ${tx.note}` : ""}
                   </p>
@@ -274,7 +274,7 @@ export function CashflowLedger({
                     className={`tabular-nums text-sm font-bold ${
                       isIncome
                         ? "text-emerald-700"
-                        : "text-[var(--color-destructive)]"
+                        : "text-destructive"
                     }`}
                   >
                     {isIncome ? "+" : "-"}
@@ -286,7 +286,7 @@ export function CashflowLedger({
                       disabled={isPending}
                       onClick={() => handleDelete(tx.id)}
                       aria-label="ลบรายการ"
-                      className="cursor-pointer rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-[var(--color-destructive)]"
+                      className="cursor-pointer rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-destructive"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -309,11 +309,11 @@ export function CashflowLedger({
           onClose={() => setReceiptViewer(null)}
         >
           {receiptViewer.error ? (
-            <p className="py-6 text-center text-sm text-[var(--color-destructive)]">
+            <p className="py-6 text-center text-sm text-destructive">
               {receiptViewer.error}
             </p>
           ) : !receiptViewer.url ? (
-            <p className="py-10 text-center text-sm text-[var(--color-muted-foreground)]">
+            <p className="py-10 text-center text-sm text-muted-foreground">
               กำลังโหลดรูปบิล...
             </p>
           ) : (
@@ -324,7 +324,7 @@ export function CashflowLedger({
                 width={800}
                 height={1000}
                 unoptimized
-                className="max-h-[70dvh] w-auto rounded-xl border border-[var(--color-border)] object-contain"
+                className="max-h-[70dvh] w-auto rounded-xl border border-border object-contain"
               />
             </div>
           )}

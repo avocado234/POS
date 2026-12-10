@@ -144,21 +144,21 @@ export function CheckoutSheet({
 
   const content = (
     <div
-      className="animate-fade-in fixed inset-0 z-[60] flex items-end justify-center bg-slate-900/50 sm:items-center sm:p-4"
+      className="animate-fade-in fixed inset-0 z-60 flex items-end justify-center bg-slate-900/50 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="สรุปบิลและชำระเงิน"
     >
-      <div className="animate-sheet-up flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-2xl bg-[var(--color-card)] pb-[env(safe-area-inset-bottom)] sm:rounded-2xl sm:pb-0">
-        <div className="flex items-center justify-between border-b border-[var(--color-border)] px-4 py-3.5">
-          <h2 className="text-base font-semibold text-[var(--color-foreground)]">
+      <div className="animate-sheet-up flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-2xl bg-card pb-[env(safe-area-inset-bottom)] sm:rounded-2xl sm:pb-0">
+        <div className="flex items-center justify-between border-b border-border px-4 py-3.5">
+          <h2 className="text-base font-semibold text-foreground">
             {receipt ? "บันทึกการขายสำเร็จ" : "สรุปบิลและรับชำระเงิน"}
           </h2>
           <button
             type="button"
             onClick={receipt ? handleDone : onClose}
             aria-label="ปิดหน้าต่าง"
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-[var(--color-muted-foreground)] hover:bg-slate-100"
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover:bg-slate-100"
           >
             <X className="h-5 w-5" />
           </button>
@@ -166,13 +166,13 @@ export function CheckoutSheet({
 
         {receipt ? (
           <div className="flex flex-col items-center p-6 text-center">
-            <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-[var(--color-accent)]">
+            <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-accent">
               <CheckCircle2 className="h-8 w-8" />
             </div>
-            <p className="text-sm font-medium text-[var(--color-muted-foreground)]">
+            <p className="text-sm font-medium text-muted-foreground">
               เลขที่บิล {receipt.receiptNo}
             </p>
-            <p className="tabular-nums mt-1 text-3xl font-bold text-[var(--color-foreground)]">
+            <p className="tabular-nums mt-1 text-3xl font-bold text-foreground">
               {formatBaht(receipt.total, true)}
             </p>
             {discount > 0 ? (
@@ -181,7 +181,7 @@ export function CheckoutSheet({
               </p>
             ) : null}
             {paymentMethod === "cash" ? (
-              <p className="tabular-nums mt-2 rounded-lg bg-slate-100 px-3 py-1.5 text-sm font-medium text-[var(--color-foreground)]">
+              <p className="tabular-nums mt-2 rounded-lg bg-slate-100 px-3 py-1.5 text-sm font-medium text-foreground">
                 เงินทอน: {formatBaht(receipt.changeAmount, true)}
               </p>
             ) : paymentMethod === "split" ? (
@@ -190,7 +190,7 @@ export function CheckoutSheet({
                   โอน {formatBaht(receipt.transferAmount, true)} + เงินสด{" "}
                   {formatBaht(receipt.cashAmount, true)}
                 </p>
-                <p className="tabular-nums rounded-lg bg-slate-100 px-3 py-1.5 font-medium text-[var(--color-foreground)]">
+                <p className="tabular-nums rounded-lg bg-slate-100 px-3 py-1.5 font-medium text-foreground">
                   เงินทอน: {formatBaht(receipt.changeAmount, true)}
                 </p>
               </div>
@@ -199,13 +199,13 @@ export function CheckoutSheet({
                 ชำระผ่านโอนเงิน / พร้อมเพย์เรียบร้อยแล้ว
               </p>
             )}
-            <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
+            <p className="mt-3 text-xs text-muted-foreground">
               ระบบได้ตัดสต็อกสินค้าและบันทึกรายรับให้อัตโนมัติแล้ว
             </p>
             <button
               type="button"
               onClick={handleDone}
-              className="mt-6 min-h-12 w-full cursor-pointer rounded-xl bg-[var(--color-primary)] font-medium text-white hover:bg-slate-800"
+              className="mt-6 min-h-12 w-full cursor-pointer rounded-xl bg-primary font-medium text-white hover:bg-slate-800"
             >
               ขายบิลถัดไป
             </button>
@@ -223,17 +223,17 @@ export function CheckoutSheet({
                 return (
                 <div
                   key={itemKey}
-                  className="rounded-xl border border-[var(--color-border)] bg-slate-50/70 p-3"
+                  className="rounded-xl border border-border bg-slate-50/70 p-3"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <span className="text-sm font-medium text-[var(--color-foreground)]">
+                    <span className="text-sm font-medium text-foreground">
                       {displayName}
                     </span>
                     <button
                       type="button"
                       onClick={() => onRemoveItem(itemKey)}
                       aria-label={`ลบ ${displayName}`}
-                      className="cursor-pointer p-1 text-slate-400 hover:text-[var(--color-destructive)]"
+                      className="cursor-pointer p-1 text-slate-400 hover:text-destructive"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -241,7 +241,7 @@ export function CheckoutSheet({
 
                   <div className="mt-2.5 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-1.5">
-                      <label className="text-xs text-[var(--color-muted-foreground)]">
+                      <label className="text-xs text-muted-foreground">
                         ราคา/ตัว
                       </label>
                       <input
@@ -256,7 +256,7 @@ export function CheckoutSheet({
                             Math.max(Number(e.target.value) || 0, 0)
                           )
                         }
-                        className="tabular-nums h-9 w-24 rounded-lg border border-[var(--color-border)] bg-white px-2 text-right text-sm font-medium focus:border-[var(--color-primary)] focus:outline-none"
+                        className="tabular-nums h-9 w-24 rounded-lg border border-border bg-white px-2 text-right text-sm font-medium focus:border-primary focus:outline-none"
                       />
                     </div>
 
@@ -267,7 +267,7 @@ export function CheckoutSheet({
                           onUpdateQty(itemKey, item.qty - 1)
                         }
                         aria-label="ลดจำนวน"
-                        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[var(--color-border)] bg-white hover:bg-slate-100"
+                        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-border bg-white hover:bg-slate-100"
                       >
                         <Minus className="h-4 w-4" />
                       </button>
@@ -284,7 +284,7 @@ export function CheckoutSheet({
                         }
                         disabled={item.qty >= item.maxStock}
                         aria-label="เพิ่มจำนวน"
-                        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[var(--color-border)] bg-white hover:bg-slate-100 disabled:opacity-40"
+                        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-border bg-white hover:bg-slate-100 disabled:opacity-40"
                       >
                         <Plus className="h-4 w-4" />
                       </button>
@@ -295,10 +295,10 @@ export function CheckoutSheet({
               })}
             </div>
 
-            <div className="space-y-2 rounded-xl border border-[var(--color-border)] bg-white p-3.5 text-sm">
-              <div className="flex items-center justify-between text-[var(--color-muted-foreground)]">
+            <div className="space-y-2 rounded-xl border border-border bg-white p-3.5 text-sm">
+              <div className="flex items-center justify-between text-muted-foreground">
                 <span>รวมค่าสินค้า</span>
-                <span className="tabular-nums font-medium text-[var(--color-foreground)]">
+                <span className="tabular-nums font-medium text-foreground">
                   {formatBaht(subtotal, true)}
                 </span>
               </div>
@@ -306,7 +306,7 @@ export function CheckoutSheet({
                 <div className="flex items-center justify-between gap-2">
                   <label
                     htmlFor="bill-discount"
-                    className="font-medium text-[var(--color-foreground)]"
+                    className="font-medium text-foreground"
                   >
                     ราคาที่ลด / ส่วนลดท้ายบิล (บาท)
                   </label>
@@ -318,7 +318,7 @@ export function CheckoutSheet({
                     placeholder="0"
                     value={discountStr}
                     onChange={(e) => setDiscountStr(e.target.value)}
-                    className="tabular-nums h-10 w-32 rounded-lg border border-[var(--color-border)] px-3 text-right text-base font-semibold text-red-600 placeholder:text-slate-400 focus:border-[var(--color-primary)] focus:outline-none"
+                    className="tabular-nums h-10 w-32 rounded-lg border border-border px-3 text-right text-base font-semibold text-red-600 placeholder:text-slate-400 focus:border-primary focus:outline-none"
                   />
                 </div>
                 <div className="flex flex-wrap items-center justify-end gap-1.5">
@@ -329,7 +329,7 @@ export function CheckoutSheet({
                       onClick={() =>
                         setDiscountStr(String(Math.min(preset, subtotal)))
                       }
-                      className="tabular-nums cursor-pointer rounded-lg border border-[var(--color-border)] bg-slate-50 px-2.5 py-1 text-xs font-medium text-[var(--color-foreground)] hover:bg-slate-100"
+                      className="tabular-nums cursor-pointer rounded-lg border border-border bg-slate-50 px-2.5 py-1 text-xs font-medium text-foreground hover:bg-slate-100"
                     >
                       −฿{preset}
                     </button>
@@ -353,16 +353,16 @@ export function CheckoutSheet({
                   </span>
                 </div>
               ) : null}
-              <div className="flex items-center justify-between border-t border-[var(--color-border)] pt-2 text-base font-bold">
+              <div className="flex items-center justify-between border-t border-border pt-2 text-base font-bold">
                 <span>ยอดสุทธิ</span>
-                <span className="tabular-nums text-lg text-[var(--color-accent)]">
+                <span className="tabular-nums text-lg text-accent">
                   {formatBaht(total, true)}
                 </span>
               </div>
             </div>
 
             <div>
-              <span className="mb-2 block text-xs font-medium text-[var(--color-muted-foreground)]">
+              <span className="mb-2 block text-xs font-medium text-muted-foreground">
                 วิธีชำระเงิน
               </span>
               <div className="grid grid-cols-3 gap-2">
@@ -371,8 +371,8 @@ export function CheckoutSheet({
                   onClick={() => setPaymentMethod("cash")}
                   className={`flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border text-xs font-medium transition-colors sm:text-sm ${
                     paymentMethod === "cash"
-                      ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
-                      : "border-[var(--color-border)] bg-white text-[var(--color-foreground)] hover:bg-slate-50"
+                      ? "border-primary bg-primary text-white"
+                      : "border-border bg-white text-foreground hover:bg-slate-50"
                   }`}
                 >
                   <Banknote className="h-4 w-4" />
@@ -383,8 +383,8 @@ export function CheckoutSheet({
                   onClick={() => setPaymentMethod("transfer")}
                   className={`flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border text-xs font-medium transition-colors sm:text-sm ${
                     paymentMethod === "transfer"
-                      ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
-                      : "border-[var(--color-border)] bg-white text-[var(--color-foreground)] hover:bg-slate-50"
+                      ? "border-primary bg-primary text-white"
+                      : "border-border bg-white text-foreground hover:bg-slate-50"
                   }`}
                 >
                   <QrCode className="h-4 w-4" />
@@ -395,8 +395,8 @@ export function CheckoutSheet({
                   onClick={() => setPaymentMethod("split")}
                   className={`flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border text-xs font-medium transition-colors sm:text-sm ${
                     paymentMethod === "split"
-                      ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
-                      : "border-[var(--color-border)] bg-white text-[var(--color-foreground)] hover:bg-slate-50"
+                      ? "border-primary bg-primary text-white"
+                      : "border-border bg-white text-foreground hover:bg-slate-50"
                   }`}
                 >
                   <Split className="h-4 w-4" />
@@ -406,11 +406,11 @@ export function CheckoutSheet({
             </div>
 
             {paymentMethod === "split" ? (
-              <div className="space-y-3 rounded-xl border border-[var(--color-border)] bg-slate-50 p-3.5">
+              <div className="space-y-3 rounded-xl border border-border bg-slate-50 p-3.5">
                 <div className="flex items-center justify-between gap-2">
                   <label
                     htmlFor="split-transfer-amount"
-                    className="text-xs font-medium text-[var(--color-foreground)]"
+                    className="text-xs font-medium text-foreground"
                   >
                     ยอดโอน (บาท)
                   </label>
@@ -420,7 +420,7 @@ export function CheckoutSheet({
                       onClick={() =>
                         setTransferAmountStr(String(Math.floor(total / 2)))
                       }
-                      className="cursor-pointer rounded-lg border border-[var(--color-border)] bg-white px-2.5 py-1 text-xs font-medium hover:bg-slate-100"
+                      className="cursor-pointer rounded-lg border border-border bg-white px-2.5 py-1 text-xs font-medium hover:bg-slate-100"
                     >
                       ครึ่งหนึ่ง
                     </button>
@@ -434,19 +434,19 @@ export function CheckoutSheet({
                       placeholder="0"
                       value={transferAmountStr}
                       onChange={(e) => setTransferAmountStr(e.target.value)}
-                      className="tabular-nums h-10 w-28 rounded-lg border border-[var(--color-border)] bg-white px-2.5 text-right text-base font-semibold focus:border-[var(--color-primary)] focus:outline-none"
+                      className="tabular-nums h-10 w-28 rounded-lg border border-border bg-white px-2.5 text-right text-base font-semibold focus:border-primary focus:outline-none"
                     />
                   </div>
                 </div>
 
                 <div className="flex items-center justify-between rounded-lg bg-white px-3 py-2 text-xs">
-                  <span className="text-[var(--color-muted-foreground)]">
+                  <span className="text-muted-foreground">
                     โอน{" "}
-                    <strong className="tabular-nums text-[var(--color-foreground)]">
+                    <strong className="tabular-nums text-foreground">
                       {formatBaht(transferAmount, true)}
                     </strong>
                   </span>
-                  <span className="text-[var(--color-muted-foreground)]">
+                  <span className="text-muted-foreground">
                     เงินสดที่ต้องจ่าย{" "}
                     <strong className="tabular-nums text-emerald-700">
                       {formatBaht(cashDue, true)}
@@ -463,8 +463,8 @@ export function CheckoutSheet({
                           onClick={() => setQrMode("promptpay")}
                           className={`min-h-9 cursor-pointer rounded-lg border text-xs font-medium transition-colors ${
                             qrMode === "promptpay"
-                              ? "border-[var(--color-primary)] bg-slate-900 text-white"
-                              : "border-[var(--color-border)] bg-white text-[var(--color-foreground)]"
+                              ? "border-primary bg-slate-900 text-white"
+                              : "border-border bg-white text-foreground"
                           }`}
                         >
                           พร้อมเพย์ (ฝังยอด)
@@ -474,8 +474,8 @@ export function CheckoutSheet({
                           onClick={() => setQrMode("bank")}
                           className={`min-h-9 cursor-pointer rounded-lg border text-xs font-medium transition-colors ${
                             qrMode === "bank"
-                              ? "border-[var(--color-primary)] bg-slate-900 text-white"
-                              : "border-[var(--color-border)] bg-white text-[var(--color-foreground)]"
+                              ? "border-primary bg-slate-900 text-white"
+                              : "border-border bg-white text-foreground"
                           }`}
                         >
                           QR ธนาคารร้าน
@@ -484,7 +484,7 @@ export function CheckoutSheet({
                     ) : null}
 
                     {qrMode === "bank" && bankQrUrl ? (
-                      <div className="flex flex-col items-center rounded-xl border border-[var(--color-border)] bg-white p-3">
+                      <div className="flex flex-col items-center rounded-xl border border-border bg-white p-3">
                         <Image
                           src={bankQrUrl}
                           alt="QR ธนาคารสำหรับรับโอนเงิน"
@@ -492,7 +492,7 @@ export function CheckoutSheet({
                           height={180}
                           className="max-h-44 w-auto rounded-lg object-contain"
                         />
-                        <p className="tabular-nums mt-1.5 text-sm font-bold text-[var(--color-foreground)]">
+                        <p className="tabular-nums mt-1.5 text-sm font-bold text-foreground">
                           ยอดโอน {formatBaht(transferAmount, true)}
                         </p>
                       </div>
@@ -506,10 +506,10 @@ export function CheckoutSheet({
                   </div>
                 ) : null}
 
-                <div className="space-y-2 border-t border-[var(--color-border)] pt-2.5">
+                <div className="space-y-2 border-t border-border pt-2.5">
                   <label
                     htmlFor="cash-received"
-                    className="block text-xs font-medium text-[var(--color-muted-foreground)]"
+                    className="block text-xs font-medium text-muted-foreground"
                   >
                     รับเงินสดมา (บาท)
                   </label>
@@ -521,13 +521,13 @@ export function CheckoutSheet({
                     placeholder={String(cashDue)}
                     value={cashReceivedStr}
                     onChange={(e) => setCashReceivedStr(e.target.value)}
-                    className="tabular-nums min-h-11 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-right text-lg font-semibold focus:border-[var(--color-primary)] focus:outline-none"
+                    className="tabular-nums min-h-11 w-full rounded-lg border border-border bg-white px-3 text-right text-lg font-semibold focus:border-primary focus:outline-none"
                   />
                   <div className="flex flex-wrap gap-1.5">
                     <button
                       type="button"
                       onClick={() => setCashReceivedStr(String(cashDue))}
-                      className="cursor-pointer rounded-lg border border-[var(--color-border)] bg-white px-3 py-1.5 text-xs font-medium hover:bg-slate-100"
+                      className="cursor-pointer rounded-lg border border-border bg-white px-3 py-1.5 text-xs font-medium hover:bg-slate-100"
                     >
                       พอดี ({formatBaht(cashDue)})
                     </button>
@@ -536,27 +536,27 @@ export function CheckoutSheet({
                         key={preset}
                         type="button"
                         onClick={() => setCashReceivedStr(String(preset))}
-                        className="tabular-nums cursor-pointer rounded-lg border border-[var(--color-border)] bg-white px-3 py-1.5 text-xs font-medium hover:bg-slate-100"
+                        className="tabular-nums cursor-pointer rounded-lg border border-border bg-white px-3 py-1.5 text-xs font-medium hover:bg-slate-100"
                       >
                         ฿{preset.toLocaleString()}
                       </button>
                     ))}
                   </div>
                   <div className="flex items-center justify-between pt-1 text-sm">
-                    <span className="text-[var(--color-muted-foreground)]">
+                    <span className="text-muted-foreground">
                       เงินทอน
                     </span>
-                    <span className="tabular-nums text-base font-bold text-[var(--color-foreground)]">
+                    <span className="tabular-nums text-base font-bold text-foreground">
                       {formatBaht(changeAmount, true)}
                     </span>
                   </div>
                 </div>
               </div>
             ) : paymentMethod === "cash" ? (
-              <div className="space-y-2.5 rounded-xl border border-[var(--color-border)] bg-slate-50 p-3.5">
+              <div className="space-y-2.5 rounded-xl border border-border bg-slate-50 p-3.5">
                 <label
                   htmlFor="cash-received"
-                  className="block text-xs font-medium text-[var(--color-muted-foreground)]"
+                  className="block text-xs font-medium text-muted-foreground"
                 >
                   รับเงินสดมา (บาท)
                 </label>
@@ -568,13 +568,13 @@ export function CheckoutSheet({
                   placeholder={String(total)}
                   value={cashReceivedStr}
                   onChange={(e) => setCashReceivedStr(e.target.value)}
-                  className="tabular-nums min-h-11 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-right text-lg font-semibold focus:border-[var(--color-primary)] focus:outline-none"
+                  className="tabular-nums min-h-11 w-full rounded-lg border border-border bg-white px-3 text-right text-lg font-semibold focus:border-primary focus:outline-none"
                 />
                 <div className="flex flex-wrap gap-1.5">
                   <button
                     type="button"
                     onClick={() => setCashReceivedStr(String(total))}
-                    className="cursor-pointer rounded-lg border border-[var(--color-border)] bg-white px-3 py-1.5 text-xs font-medium hover:bg-slate-100"
+                    className="cursor-pointer rounded-lg border border-border bg-white px-3 py-1.5 text-xs font-medium hover:bg-slate-100"
                   >
                     พอดี ({formatBaht(total)})
                   </button>
@@ -583,17 +583,17 @@ export function CheckoutSheet({
                       key={preset}
                       type="button"
                       onClick={() => setCashReceivedStr(String(preset))}
-                      className="tabular-nums cursor-pointer rounded-lg border border-[var(--color-border)] bg-white px-3 py-1.5 text-xs font-medium hover:bg-slate-100"
+                      className="tabular-nums cursor-pointer rounded-lg border border-border bg-white px-3 py-1.5 text-xs font-medium hover:bg-slate-100"
                     >
                       ฿{preset.toLocaleString()}
                     </button>
                   ))}
                 </div>
                 <div className="flex items-center justify-between pt-1 text-sm">
-                  <span className="text-[var(--color-muted-foreground)]">
+                  <span className="text-muted-foreground">
                     เงินทอน
                   </span>
-                  <span className="tabular-nums text-base font-bold text-[var(--color-foreground)]">
+                  <span className="tabular-nums text-base font-bold text-foreground">
                     {formatBaht(changeAmount, true)}
                   </span>
                 </div>
@@ -607,8 +607,8 @@ export function CheckoutSheet({
                       onClick={() => setQrMode("promptpay")}
                       className={`min-h-9 cursor-pointer rounded-lg border text-xs font-medium transition-colors ${
                         qrMode === "promptpay"
-                          ? "border-[var(--color-primary)] bg-slate-900 text-white"
-                          : "border-[var(--color-border)] bg-white text-[var(--color-foreground)]"
+                          ? "border-primary bg-slate-900 text-white"
+                          : "border-border bg-white text-foreground"
                       }`}
                     >
                       พร้อมเพย์ (ฝังยอด)
@@ -618,8 +618,8 @@ export function CheckoutSheet({
                       onClick={() => setQrMode("bank")}
                       className={`min-h-9 cursor-pointer rounded-lg border text-xs font-medium transition-colors ${
                         qrMode === "bank"
-                          ? "border-[var(--color-primary)] bg-slate-900 text-white"
-                          : "border-[var(--color-border)] bg-white text-[var(--color-foreground)]"
+                          ? "border-primary bg-slate-900 text-white"
+                          : "border-border bg-white text-foreground"
                       }`}
                     >
                       QR ธนาคารร้าน
@@ -628,7 +628,7 @@ export function CheckoutSheet({
                 ) : null}
 
                 {qrMode === "bank" && bankQrUrl ? (
-                  <div className="flex flex-col items-center rounded-xl border border-[var(--color-border)] bg-white p-4">
+                  <div className="flex flex-col items-center rounded-xl border border-border bg-white p-4">
                     <span className="mb-2 rounded-md bg-slate-800 px-3 py-1 text-xs font-semibold text-white">
                       QR บัญชีธนาคารร้าน
                     </span>
@@ -639,7 +639,7 @@ export function CheckoutSheet({
                       height={224}
                       className="max-h-56 w-auto rounded-lg object-contain"
                     />
-                    <p className="tabular-nums mt-2 text-lg font-bold text-[var(--color-foreground)]">
+                    <p className="tabular-nums mt-2 text-lg font-bold text-foreground">
                       ยอดโอน {formatBaht(total, true)}
                     </p>
                   </div>
@@ -656,7 +656,7 @@ export function CheckoutSheet({
             <div>
               <label
                 htmlFor="sale-note"
-                className="mb-1 block text-xs font-medium text-[var(--color-muted-foreground)]"
+                className="mb-1 block text-xs font-medium text-muted-foreground"
               >
                 หมายเหตุบิล (ไม่บังคับ)
               </label>
@@ -666,14 +666,14 @@ export function CheckoutSheet({
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="เช่น ลูกค้าประจำ / ใส่ถุงแยก"
-                className="min-h-10 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-sm focus:border-[var(--color-primary)] focus:outline-none"
+                className="min-h-10 w-full rounded-lg border border-border bg-white px-3 text-sm focus:border-primary focus:outline-none"
               />
             </div>
 
             {error ? (
               <div
                 role="alert"
-                className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-[var(--color-destructive)]"
+                className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-destructive"
               >
                 {error}
               </div>
@@ -682,12 +682,12 @@ export function CheckoutSheet({
         )}
 
         {!receipt ? (
-          <div className="border-t border-[var(--color-border)] p-4">
+          <div className="border-t border-border p-4">
             <button
               type="button"
               disabled={isPending || items.length === 0}
               onClick={handleConfirm}
-              className="flex min-h-12 w-full cursor-pointer items-center justify-center rounded-xl bg-[var(--color-accent)] px-4 font-semibold text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex min-h-12 w-full cursor-pointer items-center justify-center rounded-xl bg-accent px-4 font-semibold text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isPending
                 ? "กำลังบันทึกบิล..."

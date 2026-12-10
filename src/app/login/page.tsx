@@ -42,10 +42,10 @@ export default async function LoginPage() {
           <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#111111] text-[#FAF7F2] shadow-sm">
             <BrandMark className="h-9 w-9" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--color-foreground)]">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
             the prow
           </h1>
-          <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">
+          <p className="mt-1 text-sm text-muted-foreground">
             ระบบขายหน้าร้าน เช็คสต็อก และรายรับ-รายจ่ายร้านเสื้อผ้า
           </p>
         </div>
@@ -69,7 +69,7 @@ export default async function LoginPage() {
             </ol>
           </div>
         ) : (
-          <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5">
+          <div className="rounded-xl border border-border bg-card p-5">
             {needsInitialSetup ? (
               <div className="mb-5 rounded-lg border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-950">
                 <div className="mb-1 flex items-center gap-1.5 font-semibold text-emerald-800">
@@ -81,7 +81,7 @@ export default async function LoginPage() {
                 </p>
                 <Link
                   href="/setup"
-                  className="inline-flex min-h-10 w-full items-center justify-center rounded-lg bg-[var(--color-accent)] px-3 text-sm font-medium text-white transition-colors hover:bg-emerald-700"
+                  className="inline-flex min-h-10 w-full items-center justify-center rounded-lg bg-accent px-3 text-sm font-medium text-white transition-colors hover:bg-emerald-700"
                 >
                   ตั้งค่าบัญชีเจ้าของร้านครั้งแรก
                 </Link>

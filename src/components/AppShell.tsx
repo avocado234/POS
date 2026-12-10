@@ -59,20 +59,20 @@ export function AppShell({ profile, storeName, children }: AppShellProps) {
         ];
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[var(--color-background)]">
-      <header className="sticky top-0 z-30 border-b border-[var(--color-border)] bg-white/95 backdrop-blur-sm">
+    <div className="flex min-h-dvh flex-col bg-background">
+      <header className="sticky top-0 z-30 border-b border-border bg-white/95 backdrop-blur-sm">
         <div className="mx-auto flex h-13 max-w-4xl items-center justify-between px-4">
           <div className="flex min-w-0 items-center gap-2.5">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#111111] text-[#FAF7F2]">
               <BrandMark className="h-5 w-5" />
             </div>
-            <span className="truncate text-sm font-semibold text-[var(--color-foreground)]">
+            <span className="truncate text-sm font-semibold text-foreground">
               {storeName}
             </span>
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            <span className="hidden text-xs text-[var(--color-muted-foreground)] sm:inline">
+            <span className="hidden text-xs text-muted-foreground sm:inline">
               {profile.display_name}
             </span>
             <span
@@ -94,7 +94,7 @@ export function AppShell({ profile, storeName, children }: AppShellProps) {
 
       <nav
         aria-label="เมนูหลัก"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--color-border)] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm"
       >
         <div className="mx-auto flex max-w-4xl items-stretch justify-around">
           {navItems.map((item) => {
@@ -107,14 +107,14 @@ export function AppShell({ profile, storeName, children }: AppShellProps) {
                 prefetch={true}
                 className={`relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium transition-all duration-150 active:scale-95 ${
                   active
-                    ? "text-[var(--color-primary)]"
-                    : "text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]"
+                    ? "text-primary"
+                    : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 {active ? (
                   <span
                     aria-hidden="true"
-                    className="animate-badge-pop absolute top-0 h-0.5 w-7 rounded-full bg-[var(--color-primary)]"
+                    className="animate-badge-pop absolute top-0 h-0.5 w-7 rounded-full bg-primary"
                   />
                 ) : null}
                 {renderNavIcon(item.icon, active)}

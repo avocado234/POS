@@ -28,21 +28,21 @@ export default async function SetupPage() {
           <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#111111] text-[#FAF7F2] shadow-sm">
             <BrandMark className="h-8 w-8" />
           </div>
-          <h1 className="text-xl font-bold text-[var(--color-foreground)]">
+          <h1 className="text-xl font-bold text-foreground">
             ตั้งค่าร้านค้าครั้งแรก
           </h1>
-          <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">
+          <p className="mt-1 text-sm text-muted-foreground">
             สร้างบัญชีเจ้าของร้าน (สามารถเพิ่มพนักงานได้ในหน้าตั้งค่าภายหลัง)
           </p>
         </div>
 
-        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5">
+        <div className="rounded-xl border border-border bg-card p-5">
           <SetupForm />
         </div>
 
-        <p className="text-center text-xs text-[var(--color-muted-foreground)]">
+        <p className="text-center text-xs text-muted-foreground">
           มีบัญชีอยู่แล้ว?{" "}
-          <Link href="/login" className="font-medium text-[var(--color-primary)] underline">
+          <Link href="/login" className="font-medium text-primary underline">
             กลับไปหน้าเข้าสู่ระบบ
           </Link>
         </p>

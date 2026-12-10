@@ -114,17 +114,17 @@ export function InventoryManager({
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h1 className="text-lg font-bold text-[var(--color-foreground)]">
+          <h1 className="text-lg font-bold text-foreground">
             ระบบเช็คของ &amp; สต็อก
           </h1>
-          <p className="text-xs text-[var(--color-muted-foreground)]">
+          <p className="text-xs text-muted-foreground">
             รับของเข้า ตรวจนับจริง และแจ้งเตือนของใกล้หมด
           </p>
         </div>
         <button
           type="button"
           onClick={() => setEditingProduct(null)}
-          className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-3.5 text-xs font-semibold text-white transition-all duration-150 hover:bg-slate-800 active:scale-95"
+          className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-semibold text-white transition-all duration-150 hover:bg-slate-800 active:scale-95"
         >
           <Plus className="h-4 w-4" />
           <span>เพิ่มสินค้า</span>
@@ -133,25 +133,25 @@ export function InventoryManager({
 
       {role === "owner" ? (
         <div className="animate-slide-up grid grid-cols-3 gap-2">
-          <div className="rounded-xl border border-[var(--color-border)] bg-white p-3">
-            <p className="text-[11px] text-[var(--color-muted-foreground)]">
+          <div className="rounded-xl border border-border bg-white p-3">
+            <p className="text-[11px] text-muted-foreground">
               ทุนสต็อกคงเหลือ
             </p>
-            <p className="tabular-nums mt-0.5 text-sm font-bold text-[var(--color-foreground)] sm:text-base">
+            <p className="tabular-nums mt-0.5 text-sm font-bold text-foreground sm:text-base">
               {formatBaht(valuation.totalCostValue)}
             </p>
-            <p className="tabular-nums text-[10px] text-[var(--color-muted-foreground)]">
+            <p className="tabular-nums text-[10px] text-muted-foreground">
               {valuation.totalUnits.toLocaleString()} ตัว
             </p>
           </div>
-          <div className="rounded-xl border border-[var(--color-border)] bg-white p-3">
-            <p className="text-[11px] text-[var(--color-muted-foreground)]">
+          <div className="rounded-xl border border-border bg-white p-3">
+            <p className="text-[11px] text-muted-foreground">
               มูลค่าราคาขายรวม
             </p>
             <p className="tabular-nums mt-0.5 text-sm font-bold text-emerald-700 sm:text-base">
               {formatBaht(valuation.totalRetailValue)}
             </p>
-            <p className="tabular-nums text-[10px] text-[var(--color-muted-foreground)]">
+            <p className="tabular-nums text-[10px] text-muted-foreground">
               คาดกำไร +{formatBaht(valuation.potentialProfit)}
             </p>
           </div>
@@ -161,16 +161,16 @@ export function InventoryManager({
             className={`cursor-pointer rounded-xl border p-3 text-left transition-colors ${
               filter === "dead"
                 ? "border-amber-400 bg-amber-50"
-                : "border-[var(--color-border)] bg-white hover:bg-slate-50"
+                : "border-border bg-white hover:bg-slate-50"
             }`}
           >
-            <p className="text-[11px] text-[var(--color-muted-foreground)]">
+            <p className="text-[11px] text-muted-foreground">
               ค้างสต็อก &gt;30 วัน
             </p>
             <p className="tabular-nums mt-0.5 text-sm font-bold text-amber-800 sm:text-base">
               {deadStockIds.size} รายการ
             </p>
-            <p className="text-[10px] text-[var(--color-muted-foreground)]">
+            <p className="text-[10px] text-muted-foreground">
               {filter === "dead" ? "แตะเพื่อดูทั้งหมด" : "แตะเพื่อกรอง"}
             </p>
           </button>
@@ -191,7 +191,7 @@ export function InventoryManager({
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
         <div className="relative flex-1">
           <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-muted-foreground)]"
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
           />
           <input
@@ -199,7 +199,7 @@ export function InventoryManager({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="ค้นหาชื่อเสื้อผ้า..."
-            className="min-h-10 w-full rounded-xl border border-[var(--color-border)] bg-white pl-10 pr-3 text-sm focus:border-[var(--color-primary)] focus:outline-none"
+            className="min-h-10 w-full rounded-xl border border-border bg-white pl-10 pr-3 text-sm focus:border-primary focus:outline-none"
           />
         </div>
 
@@ -218,8 +218,8 @@ export function InventoryManager({
               onClick={() => setFilter(chip.key)}
               className={`tabular-nums min-h-9 cursor-pointer rounded-lg border px-3 text-xs font-medium transition-all duration-150 active:scale-95 ${
                 filter === chip.key
-                  ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
-                  : "border-[var(--color-border)] bg-white text-[var(--color-foreground)] hover:bg-slate-50"
+                  ? "border-primary bg-primary text-white"
+                  : "border-border bg-white text-foreground hover:bg-slate-50"
               }`}
             >
               {chip.label}
@@ -229,7 +229,7 @@ export function InventoryManager({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-[var(--color-border)] bg-white p-8 text-center text-sm text-[var(--color-muted-foreground)]">
+        <div className="rounded-xl border border-dashed border-border bg-white p-8 text-center text-sm text-muted-foreground">
           ไม่พบรายการสินค้าในหมวดนี้
         </div>
       ) : (
@@ -243,7 +243,7 @@ export function InventoryManager({
             return (
               <div
                 key={product.id}
-                className="rounded-xl border border-[var(--color-border)] bg-white p-3.5"
+                className="rounded-xl border border-border bg-white p-3.5"
               >
                 <div className="flex items-center gap-3">
                   {product.image_url ? (
@@ -252,7 +252,7 @@ export function InventoryManager({
                       alt={product.name}
                       width={48}
                       height={48}
-                      className="h-12 w-12 shrink-0 rounded-xl border border-[var(--color-border)] object-cover"
+                      className="h-12 w-12 shrink-0 rounded-xl border border-border object-cover"
                     />
                   ) : (
                     <div
@@ -265,7 +265,7 @@ export function InventoryManager({
 
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
-                      <p className="truncate text-sm font-semibold text-[var(--color-foreground)]">
+                      <p className="truncate text-sm font-semibold text-foreground">
                         {product.name}
                       </p>
                       {deadStockIds.has(product.id) ? (
@@ -274,7 +274,7 @@ export function InventoryManager({
                         </span>
                       ) : null}
                     </div>
-                    <p className="tabular-nums text-xs text-[var(--color-muted-foreground)]">
+                    <p className="tabular-nums text-xs text-muted-foreground">
                       ราคาขาย {formatBaht(Number(product.default_price))} ·
                       เตือนเมื่อ ≤ {product.low_stock_threshold}
                     </p>
@@ -284,10 +284,10 @@ export function InventoryManager({
                     <span
                       className={`tabular-nums inline-block rounded-lg px-2.5 py-1 text-sm font-bold ${
                         outOfStock
-                          ? "border border-red-200/70 bg-red-50 text-[var(--color-destructive)]"
+                          ? "border border-red-200/70 bg-red-50 text-destructive"
                           : lowStock
                             ? "border border-amber-200/70 bg-amber-50/80 text-amber-800"
-                            : "bg-slate-100 text-[var(--color-foreground)]"
+                            : "bg-slate-100 text-foreground"
                       }`}
                     >
                       {product.stock_qty} ตัว
@@ -316,7 +316,7 @@ export function InventoryManager({
                             aria-hidden="true"
                           />
                           <span>{v.label}:</span>
-                          <span className="font-semibold text-[var(--color-foreground)]">
+                          <span className="font-semibold text-foreground">
                             {v.stock_qty}
                           </span>
                         </span>
@@ -325,11 +325,11 @@ export function InventoryManager({
                   </div>
                 ) : null}
 
-                <div className="mt-3 grid grid-cols-4 gap-1.5 border-t border-[var(--color-border)] pt-2.5">
+                <div className="mt-3 grid grid-cols-4 gap-1.5 border-t border-border pt-2.5">
                   <button
                     type="button"
                     onClick={() => setStockInProduct(product)}
-                    className="flex min-h-9 cursor-pointer items-center justify-center gap-1 rounded-lg bg-[var(--color-primary)] px-2 text-xs font-medium text-white transition-all duration-150 hover:bg-slate-800 active:scale-95"
+                    className="flex min-h-9 cursor-pointer items-center justify-center gap-1 rounded-lg bg-primary px-2 text-xs font-medium text-white transition-all duration-150 hover:bg-slate-800 active:scale-95"
                   >
                     <ArrowDownToLine className="h-3.5 w-3.5" />
                     <span>รับเข้า</span>
@@ -337,7 +337,7 @@ export function InventoryManager({
                   <button
                     type="button"
                     onClick={() => setAuditProduct(product)}
-                    className="flex min-h-9 cursor-pointer items-center justify-center gap-1 rounded-lg border border-[var(--color-border)] bg-white px-2 text-xs font-medium text-slate-700 transition-all duration-150 hover:bg-slate-50 active:scale-95"
+                    className="flex min-h-9 cursor-pointer items-center justify-center gap-1 rounded-lg border border-border bg-white px-2 text-xs font-medium text-slate-700 transition-all duration-150 hover:bg-slate-50 active:scale-95"
                   >
                     <ClipboardCheck className="h-3.5 w-3.5" />
                     <span>เช็คจริง</span>
@@ -345,7 +345,7 @@ export function InventoryManager({
                   <button
                     type="button"
                     onClick={() => setHistoryProduct(product)}
-                    className="flex min-h-9 cursor-pointer items-center justify-center gap-1 rounded-lg border border-[var(--color-border)] bg-white px-2 text-xs font-medium text-slate-700 transition-all duration-150 hover:bg-slate-50 active:scale-95"
+                    className="flex min-h-9 cursor-pointer items-center justify-center gap-1 rounded-lg border border-border bg-white px-2 text-xs font-medium text-slate-700 transition-all duration-150 hover:bg-slate-50 active:scale-95"
                   >
                     <History className="h-3.5 w-3.5" />
                     <span>ประวัติ</span>
@@ -353,7 +353,7 @@ export function InventoryManager({
                   <button
                     type="button"
                     onClick={() => setEditingProduct(product)}
-                    className="flex min-h-9 cursor-pointer items-center justify-center gap-1 rounded-lg border border-[var(--color-border)] bg-white px-2 text-xs font-medium text-slate-700 transition-all duration-150 hover:bg-slate-50 active:scale-95"
+                    className="flex min-h-9 cursor-pointer items-center justify-center gap-1 rounded-lg border border-border bg-white px-2 text-xs font-medium text-slate-700 transition-all duration-150 hover:bg-slate-50 active:scale-95"
                   >
                     <Pencil className="h-3.5 w-3.5" />
                     <span>แก้ไข</span>

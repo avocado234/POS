@@ -85,14 +85,14 @@ export function PromptPayQr({
 
   if (error) {
     return (
-      <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-center text-xs text-[var(--color-destructive)]">
+      <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-center text-xs text-destructive">
         {error}
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col items-center rounded-xl border border-[var(--color-border)] bg-white p-4">
+    <div className="flex flex-col items-center rounded-xl border border-border bg-white p-4">
       <div className="mb-2 rounded-md bg-sky-900 px-3 py-1 text-xs font-semibold tracking-wide text-white">
         THAI QR PROMPTPAY
       </div>
@@ -111,12 +111,12 @@ export function PromptPayQr({
         </div>
       )}
       {typeof amount === "number" && amount > 0 ? (
-        <p className="tabular-nums mt-2 text-lg font-bold text-[var(--color-foreground)]">
+        <p className="tabular-nums mt-2 text-lg font-bold text-foreground">
           {formatBaht(amount, true)}
         </p>
       ) : null}
       {accountName ? (
-        <p className="mt-0.5 text-xs text-[var(--color-muted-foreground)]">
+        <p className="mt-0.5 text-xs text-muted-foreground">
           {accountName}
         </p>
       ) : null}

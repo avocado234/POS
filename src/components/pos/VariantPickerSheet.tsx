@@ -48,19 +48,19 @@ export function VariantPickerSheet({
               key={variant.id}
               className={`flex items-center justify-between gap-3 rounded-xl border p-3 transition-colors ${
                 inCart
-                  ? "border-[var(--color-primary)] bg-slate-50"
-                  : "border-[var(--color-border)] bg-white"
+                  ? "border-primary bg-slate-50"
+                  : "border-border bg-white"
               } ${outOfStock ? "opacity-55" : ""}`}
             >
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-semibold text-[var(--color-foreground)]">
+                  <span className="text-sm font-semibold text-foreground">
                     {variant.label}
                   </span>
                   <span
                     className={`tabular-nums rounded-md px-1.5 py-0.5 text-[11px] font-medium ${
                       outOfStock
-                        ? "bg-red-50 text-[var(--color-destructive)]"
+                        ? "bg-red-50 text-destructive"
                         : lowStock
                           ? "bg-amber-50 text-amber-800"
                           : "bg-slate-100 text-slate-600"
@@ -69,7 +69,7 @@ export function VariantPickerSheet({
                     {outOfStock ? "หมด" : `เหลือ ${variant.stock_qty}`}
                   </span>
                 </div>
-                <p className="tabular-nums mt-0.5 text-xs font-bold text-[var(--color-primary)]">
+                <p className="tabular-nums mt-0.5 text-xs font-bold text-primary">
                   {formatBaht(price)}
                 </p>
               </div>
@@ -80,7 +80,7 @@ export function VariantPickerSheet({
                     type="button"
                     onClick={() => onUpdateQty(itemKey, inCart.qty - 1)}
                     aria-label={`ลดจำนวน ${variant.label}`}
-                    className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[var(--color-border)] bg-white hover:bg-slate-100 active:scale-95"
+                    className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-border bg-white hover:bg-slate-100 active:scale-95"
                   >
                     <Minus className="h-4 w-4" />
                   </button>
@@ -92,7 +92,7 @@ export function VariantPickerSheet({
                     disabled={inCart.qty >= variant.stock_qty}
                     onClick={() => onAddVariant(product, variant)}
                     aria-label={`เพิ่มจำนวน ${variant.label}`}
-                    className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[var(--color-border)] bg-white hover:bg-slate-100 active:scale-95 disabled:opacity-40"
+                    className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-border bg-white hover:bg-slate-100 active:scale-95 disabled:opacity-40"
                   >
                     <Plus className="h-4 w-4" />
                   </button>
@@ -102,7 +102,7 @@ export function VariantPickerSheet({
                   type="button"
                   disabled={outOfStock}
                   onClick={() => onAddVariant(product, variant)}
-                  className="inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-lg bg-[var(--color-primary)] px-3 text-xs font-semibold text-white transition-transform duration-150 hover:bg-slate-800 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-lg bg-primary px-3 text-xs font-semibold text-white transition-transform duration-150 hover:bg-slate-800 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>เพิ่ม</span>

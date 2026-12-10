@@ -81,7 +81,7 @@ export function StockInModal({ product, role, onClose }: StockInModalProps) {
       <form onSubmit={handleSubmit} className="space-y-4">
           {activeVariants.length > 0 ? (
             <div>
-              <span className="mb-1.5 block text-xs font-medium text-[var(--color-muted-foreground)]">
+              <span className="mb-1.5 block text-xs font-medium text-muted-foreground">
                 เลือกไซส์ / สีที่รับเข้า
               </span>
               <div className="flex flex-wrap gap-1.5">
@@ -102,8 +102,8 @@ export function StockInModal({ product, role, onClose }: StockInModalProps) {
                     }}
                     className={`tabular-nums min-h-9 cursor-pointer rounded-lg border px-3 text-xs font-medium transition-all duration-150 active:scale-95 ${
                       selectedVariantId === v.id
-                        ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
-                        : "border-[var(--color-border)] bg-white hover:bg-slate-50"
+                        ? "border-primary bg-primary text-white"
+                        : "border-border bg-white hover:bg-slate-50"
                     }`}
                   >
                     {v.label} ({v.stock_qty})
@@ -135,24 +135,24 @@ export function StockInModal({ product, role, onClose }: StockInModalProps) {
                   );
                 }
               }}
-              className="tabular-nums min-h-11 w-full rounded-lg border border-[var(--color-border)] px-3 text-lg font-semibold focus:border-[var(--color-primary)] focus:outline-none"
+              className="tabular-nums min-h-11 w-full rounded-lg border border-border px-3 text-lg font-semibold focus:border-primary focus:outline-none"
             />
-            <p className="tabular-nums mt-1 text-xs text-[var(--color-muted-foreground)]">
+            <p className="tabular-nums mt-1 text-xs text-muted-foreground">
               ยอดหลังรับเข้า: {currentStock + qty} ตัว
             </p>
           </div>
 
           {role === "owner" ? (
-            <div className="space-y-3 rounded-xl border border-[var(--color-border)] bg-slate-50 p-3.5">
+            <div className="space-y-3 rounded-xl border border-border bg-slate-50 p-3.5">
               <label className="flex cursor-pointer items-center justify-between gap-2">
-                <span className="text-sm font-medium text-[var(--color-foreground)]">
+                <span className="text-sm font-medium text-foreground">
                   บันทึกลงรายจ่ายร้านค้าอัตโนมัติ
                 </span>
                 <input
                   type="checkbox"
                   checked={recordExpense}
                   onChange={(e) => setRecordExpense(e.target.checked)}
-                  className="h-5 w-5 accent-[var(--color-primary)]"
+                  className="h-5 w-5 accent-primary"
                 />
               </label>
 
@@ -161,7 +161,7 @@ export function StockInModal({ product, role, onClose }: StockInModalProps) {
                   <div>
                     <label
                       htmlFor="stock-in-cost"
-                      className="mb-1 block text-xs font-medium text-[var(--color-muted-foreground)]"
+                      className="mb-1 block text-xs font-medium text-muted-foreground"
                     >
                       ยอดเงินที่จ่ายค่าซื้อของ (บาท)
                     </label>
@@ -177,10 +177,10 @@ export function StockInModal({ product, role, onClose }: StockInModalProps) {
                         setTotalCostStr(e.target.value);
                       }}
                       placeholder="เช่น 1500"
-                      className="tabular-nums min-h-11 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-base font-semibold focus:border-[var(--color-primary)] focus:outline-none"
+                      className="tabular-nums min-h-11 w-full rounded-lg border border-border bg-white px-3 text-base font-semibold focus:border-primary focus:outline-none"
                     />
                     {unitCost > 0 ? (
-                      <p className="tabular-nums mt-1 text-[11px] text-[var(--color-muted-foreground)]">
+                      <p className="tabular-nums mt-1 text-[11px] text-muted-foreground">
                         คำนวณจากต้นทุน {formatBaht(unitCost)} × {qty} ตัว ={" "}
                         {formatBaht(qty * unitCost, true)} (แก้ไขยอดจริงได้)
                       </p>
@@ -192,8 +192,8 @@ export function StockInModal({ product, role, onClose }: StockInModalProps) {
                       onClick={() => setPaymentMethod("cash")}
                       className={`min-h-10 cursor-pointer rounded-lg border text-xs font-medium ${
                         paymentMethod === "cash"
-                          ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
-                          : "border-[var(--color-border)] bg-white"
+                          ? "border-primary bg-primary text-white"
+                          : "border-border bg-white"
                       }`}
                     >
                       จ่ายเงินสด
@@ -203,8 +203,8 @@ export function StockInModal({ product, role, onClose }: StockInModalProps) {
                       onClick={() => setPaymentMethod("transfer")}
                       className={`min-h-10 cursor-pointer rounded-lg border text-xs font-medium ${
                         paymentMethod === "transfer"
-                          ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
-                          : "border-[var(--color-border)] bg-white"
+                          ? "border-primary bg-primary text-white"
+                          : "border-border bg-white"
                       }`}
                     >
                       โอนจ่าย
@@ -216,7 +216,7 @@ export function StockInModal({ product, role, onClose }: StockInModalProps) {
           ) : null}
 
           <div>
-            <label htmlFor="stock-in-note" className="mb-1 block text-xs font-medium text-[var(--color-muted-foreground)]">
+            <label htmlFor="stock-in-note" className="mb-1 block text-xs font-medium text-muted-foreground">
               หมายเหตุ (ไม่บังคับ)
             </label>
             <input
@@ -225,12 +225,12 @@ export function StockInModal({ product, role, onClose }: StockInModalProps) {
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="เช่น รับจากประตูน้ำ รอบเช้า"
-              className="min-h-10 w-full rounded-lg border border-[var(--color-border)] px-3 text-sm focus:border-[var(--color-primary)] focus:outline-none"
+              className="min-h-10 w-full rounded-lg border border-border px-3 text-sm focus:border-primary focus:outline-none"
             />
           </div>
 
           {error ? (
-            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-[var(--color-destructive)]">
+            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-destructive">
               {error}
             </div>
           ) : null}
@@ -238,7 +238,7 @@ export function StockInModal({ product, role, onClose }: StockInModalProps) {
           <button
             type="submit"
             disabled={isPending}
-            className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--color-accent)] font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+            className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
           >
             <ArrowDownToLine className="h-4 w-4" />
             <span>{isPending ? "กำลังบันทึก..." : "ยืนยันรับของเข้า"}</span>

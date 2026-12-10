@@ -66,7 +66,7 @@ export function StockAuditModal({ product, onClose }: StockAuditModalProps) {
       <form onSubmit={handleSubmit} className="space-y-4">
           {activeVariants.length > 0 ? (
             <div>
-              <span className="mb-1.5 block text-xs font-medium text-[var(--color-muted-foreground)]">
+              <span className="mb-1.5 block text-xs font-medium text-muted-foreground">
                 เลือกไซส์ / สีที่ตรวจนับ
               </span>
               <div className="flex flex-wrap gap-1.5">
@@ -77,8 +77,8 @@ export function StockAuditModal({ product, onClose }: StockAuditModalProps) {
                     onClick={() => handleSelectVariant(v.id, v.stock_qty)}
                     className={`tabular-nums min-h-9 cursor-pointer rounded-lg border px-3 text-xs font-medium transition-all duration-150 active:scale-95 ${
                       selectedVariantId === v.id
-                        ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
-                        : "border-[var(--color-border)] bg-white hover:bg-slate-50"
+                        ? "border-primary bg-primary text-white"
+                        : "border-border bg-white hover:bg-slate-50"
                     }`}
                   >
                     {v.label} ({v.stock_qty})
@@ -88,17 +88,17 @@ export function StockAuditModal({ product, onClose }: StockAuditModalProps) {
             </div>
           ) : null}
 
-          <div className="grid grid-cols-2 gap-3 rounded-xl border border-[var(--color-border)] bg-slate-50 p-3 text-center">
+          <div className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-slate-50 p-3 text-center">
             <div>
-              <p className="text-xs text-[var(--color-muted-foreground)]">
+              <p className="text-xs text-muted-foreground">
                 ยอดในระบบ
               </p>
-              <p className="tabular-nums mt-0.5 text-xl font-bold text-[var(--color-foreground)]">
+              <p className="tabular-nums mt-0.5 text-xl font-bold text-foreground">
                 {systemStock}
               </p>
             </div>
             <div>
-              <p className="text-xs text-[var(--color-muted-foreground)]">
+              <p className="text-xs text-muted-foreground">
                 ผลต่าง
               </p>
               <p
@@ -107,7 +107,7 @@ export function StockAuditModal({ product, onClose }: StockAuditModalProps) {
                     ? "text-emerald-700"
                     : diff > 0
                       ? "text-sky-700"
-                      : "text-[var(--color-destructive)]"
+                      : "text-destructive"
                 }`}
               >
                 {diff > 0 ? `+${diff}` : diff === 0 ? "ตรงกัน" : diff}
@@ -128,12 +128,12 @@ export function StockAuditModal({ product, onClose }: StockAuditModalProps) {
               required
               value={actualStr}
               onChange={(e) => setActualStr(e.target.value)}
-              className="tabular-nums min-h-12 w-full rounded-lg border border-[var(--color-border)] px-3 text-xl font-bold focus:border-[var(--color-primary)] focus:outline-none"
+              className="tabular-nums min-h-12 w-full rounded-lg border border-border px-3 text-xl font-bold focus:border-primary focus:outline-none"
             />
           </div>
 
           <div>
-            <label htmlFor="audit-note" className="mb-1 block text-xs font-medium text-[var(--color-muted-foreground)]">
+            <label htmlFor="audit-note" className="mb-1 block text-xs font-medium text-muted-foreground">
               หมายเหตุการปรับยอด (ไม่บังคับ)
             </label>
             <input
@@ -142,12 +142,12 @@ export function StockAuditModal({ product, onClose }: StockAuditModalProps) {
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="เช่น นับประจำวัน / ชำรุด 1 ตัว"
-              className="min-h-10 w-full rounded-lg border border-[var(--color-border)] px-3 text-sm focus:border-[var(--color-primary)] focus:outline-none"
+              className="min-h-10 w-full rounded-lg border border-border px-3 text-sm focus:border-primary focus:outline-none"
             />
           </div>
 
           {error ? (
-            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-[var(--color-destructive)]">
+            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-destructive">
               {error}
             </div>
           ) : null}
@@ -155,7 +155,7 @@ export function StockAuditModal({ product, onClose }: StockAuditModalProps) {
           <button
             type="submit"
             disabled={isPending}
-            className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+            className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
           >
             <ClipboardCheck className="h-4 w-4" />
             <span>{isPending ? "กำลังปรับยอด..." : "บันทึกผลเช็คสต็อก"}</span>

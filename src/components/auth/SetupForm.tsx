@@ -17,13 +17,13 @@ export function SetupForm() {
       <div>
         <label
           htmlFor="storeName"
-          className="mb-1 block text-sm font-medium text-[var(--color-foreground)]"
+          className="mb-1 block text-sm font-medium text-foreground"
         >
           ชื่อร้านเสื้อผ้า
         </label>
         <div className="relative">
           <Store
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-muted-foreground)]"
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
           />
           <input
@@ -32,7 +32,7 @@ export function SetupForm() {
             type="text"
             required
             defaultValue="ร้านเสื้อผ้าของฉัน"
-            className="min-h-11 w-full rounded-lg border border-[var(--color-border)] bg-white pl-10 pr-3 text-base focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20"
+            className="min-h-11 w-full rounded-lg border border-border bg-white pl-10 pr-3 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
         </div>
       </div>
@@ -40,7 +40,7 @@ export function SetupForm() {
       <div>
         <label
           htmlFor="promptpayId"
-          className="mb-1 block text-sm font-medium text-[var(--color-foreground)]"
+          className="mb-1 block text-sm font-medium text-foreground"
         >
           เบอร์พร้อมเพย์ / เลข 13 หลัก (ไม่บังคับ ใส่ภายหลังได้)
         </label>
@@ -50,16 +50,16 @@ export function SetupForm() {
           type="tel"
           inputMode="numeric"
           placeholder="เช่น 0812345678"
-          className="min-h-11 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-base focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20"
+          className="min-h-11 w-full rounded-lg border border-border bg-white px-3 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
         />
       </div>
 
-      <hr className="border-[var(--color-border)]" />
+      <hr className="border-border" />
 
       <div>
         <label
           htmlFor="displayName"
-          className="mb-1 block text-sm font-medium text-[var(--color-foreground)]"
+          className="mb-1 block text-sm font-medium text-foreground"
         >
           ชื่อเจ้าของร้าน
         </label>
@@ -69,14 +69,14 @@ export function SetupForm() {
           type="text"
           required
           placeholder="เช่น พี่เมย์ (เจ้าของร้าน)"
-          className="min-h-11 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-base focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20"
+          className="min-h-11 w-full rounded-lg border border-border bg-white px-3 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
         />
       </div>
 
       <div>
         <label
           htmlFor="username"
-          className="mb-1 block text-sm font-medium text-[var(--color-foreground)]"
+          className="mb-1 block text-sm font-medium text-foreground"
         >
           ชื่อผู้ใช้สำหรับล็อกอิน (ภาษาอังกฤษ)
         </label>
@@ -87,14 +87,14 @@ export function SetupForm() {
           autoCapitalize="none"
           required
           placeholder="เช่น owner"
-          className="min-h-11 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-base focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20"
+          className="min-h-11 w-full rounded-lg border border-border bg-white px-3 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
         />
       </div>
 
       <div>
         <label
           htmlFor="password"
-          className="mb-1 block text-sm font-medium text-[var(--color-foreground)]"
+          className="mb-1 block text-sm font-medium text-foreground"
         >
           รหัสผ่าน (อย่างน้อย 6 ตัวอักษร)
         </label>
@@ -105,14 +105,14 @@ export function SetupForm() {
           minLength={6}
           required
           placeholder="••••••••"
-          className="min-h-11 w-full rounded-lg border border-[var(--color-border)] bg-white px-3 text-base focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20"
+          className="min-h-11 w-full rounded-lg border border-border bg-white px-3 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
         />
       </div>
 
       {state.error ? (
         <div
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-[var(--color-destructive)]"
+          className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-destructive"
         >
           {state.error}
         </div>
@@ -121,7 +121,7 @@ export function SetupForm() {
       <button
         type="submit"
         disabled={isPending}
-        className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[var(--color-accent)] px-4 font-medium text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-accent px-4 font-medium text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
       >
         <UserCheck className="h-4 w-4" aria-hidden="true" />
         <span>

@@ -24,10 +24,15 @@
   --color-background: var(--color-background);
   --color-foreground: var(--color-foreground);
   --color-primary: var(--color-primary);
+  --color-secondary: var(--color-secondary);
   --color-accent: var(--color-accent);
   --color-destructive: var(--color-destructive);
   --color-warning: var(--color-warning);
   --color-border: var(--color-border);
+  --color-card: var(--color-card);
+  --color-muted: var(--color-muted);
+  --color-muted-foreground: var(--color-muted-foreground);
+  --color-ring: var(--color-ring);
   --font-sans: var(--font-ibm-plex-thai), system-ui, -apple-system, sans-serif;
 }
 

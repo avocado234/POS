@@ -196,17 +196,17 @@ export function ProductFormModal({
 
   const content = (
     <div
-      className="animate-fade-in fixed inset-0 z-[60] flex items-end justify-center bg-slate-900/50 sm:items-center sm:p-4"
+      className="animate-fade-in fixed inset-0 z-60 flex items-end justify-center bg-slate-900/50 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={isEditing ? "แก้ไขรายการสินค้า" : "เพิ่มรายการสินค้าใหม่"}
     >
-      <div className="animate-sheet-up flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-2xl bg-[var(--color-card)] pb-[env(safe-area-inset-bottom)] sm:rounded-2xl sm:pb-0">
+      <div className="animate-sheet-up flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-2xl bg-card pb-[env(safe-area-inset-bottom)] sm:rounded-2xl sm:pb-0">
         <div
           className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-slate-200 sm:hidden"
           aria-hidden="true"
         />
-        <div className="flex items-center justify-between border-b border-[var(--color-border)] px-4 py-3.5">
+        <div className="flex items-center justify-between border-b border-border px-4 py-3.5">
           <h2 className="text-base font-semibold">
             {isEditing ? "แก้ไขรายการสินค้า" : "เพิ่มรายการสินค้าใหม่"}
           </h2>
@@ -214,7 +214,7 @@ export function ProductFormModal({
             type="button"
             onClick={onClose}
             aria-label="ปิดหน้าต่าง"
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-[var(--color-muted-foreground)] hover:bg-slate-100"
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover:bg-slate-100"
           >
             <X className="h-5 w-5" />
           </button>
@@ -238,7 +238,7 @@ export function ProductFormModal({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="เช่น เสื้อยืด, เสื้อคอปก, เสื้อแขนยาว"
-              className="min-h-11 w-full rounded-lg border border-[var(--color-border)] px-3 text-base focus:border-[var(--color-primary)] focus:outline-none"
+              className="min-h-11 w-full rounded-lg border border-border px-3 text-base focus:border-primary focus:outline-none"
             />
           </div>
 
@@ -260,7 +260,7 @@ export function ProductFormModal({
                 value={defaultPrice}
                 onChange={(e) => setDefaultPrice(e.target.value)}
                 placeholder="199"
-                className="tabular-nums min-h-11 w-full rounded-lg border border-[var(--color-border)] px-3 text-base focus:border-[var(--color-primary)] focus:outline-none"
+                className="tabular-nums min-h-11 w-full rounded-lg border border-border px-3 text-base focus:border-primary focus:outline-none"
               />
             </div>
 
@@ -280,7 +280,7 @@ export function ProductFormModal({
                   inputMode="numeric"
                   value={initialStock}
                   onChange={(e) => setInitialStock(e.target.value)}
-                  className="tabular-nums min-h-11 w-full rounded-lg border border-[var(--color-border)] px-3 text-base focus:border-[var(--color-primary)] focus:outline-none"
+                  className="tabular-nums min-h-11 w-full rounded-lg border border-border px-3 text-base focus:border-primary focus:outline-none"
                 />
               </div>
             ) : (
@@ -299,7 +299,7 @@ export function ProductFormModal({
                   inputMode="numeric"
                   value={lowThreshold}
                   onChange={(e) => setLowThreshold(e.target.value)}
-                  className="tabular-nums min-h-11 w-full rounded-lg border border-[var(--color-border)] px-3 text-base focus:border-[var(--color-primary)] focus:outline-none"
+                  className="tabular-nums min-h-11 w-full rounded-lg border border-border px-3 text-base focus:border-primary focus:outline-none"
                 />
               </div>
             )}
@@ -312,7 +312,7 @@ export function ProductFormModal({
                 className="mb-1 block text-sm font-medium"
               >
                 ต้นทุนต่อตัว (บาท){" "}
-                <span className="text-xs font-normal text-[var(--color-muted-foreground)]">
+                <span className="text-xs font-normal text-muted-foreground">
                   (เห็นเฉพาะเจ้าของร้าน)
                 </span>
               </label>
@@ -325,7 +325,7 @@ export function ProductFormModal({
                 value={costPrice}
                 onChange={(e) => setCostPrice(e.target.value)}
                 placeholder="0"
-                className="tabular-nums min-h-11 w-full rounded-lg border border-[var(--color-border)] px-3 text-base focus:border-[var(--color-primary)] focus:outline-none"
+                className="tabular-nums min-h-11 w-full rounded-lg border border-border px-3 text-base focus:border-primary focus:outline-none"
               />
             </div>
           ) : null}
@@ -335,13 +335,13 @@ export function ProductFormModal({
           Math.max(Math.trunc(Number(initialStock) || 0), 0) *
             Math.max(Number(costPrice) || 0, 0) >
             0 ? (
-            <div className="space-y-2.5 rounded-xl border border-[var(--color-border)] bg-slate-50 p-3.5">
+            <div className="space-y-2.5 rounded-xl border border-border bg-slate-50 p-3.5">
               <label className="flex cursor-pointer items-center justify-between gap-2">
                 <div>
-                  <span className="block text-sm font-medium text-[var(--color-foreground)]">
+                  <span className="block text-sm font-medium text-foreground">
                     บันทึกลงรายจ่ายซื้อสินค้าเข้าร้านอัตโนมัติ
                   </span>
-                  <span className="tabular-nums text-xs text-[var(--color-muted-foreground)]">
+                  <span className="tabular-nums text-xs text-muted-foreground">
                     ยอดรายจ่าย ={" "}
                     {formatBaht(
                       Math.max(Math.trunc(Number(initialStock) || 0), 0) *
@@ -354,7 +354,7 @@ export function ProductFormModal({
                   type="checkbox"
                   checked={recordInitialExpense}
                   onChange={(e) => setRecordInitialExpense(e.target.checked)}
-                  className="h-5 w-5 accent-[var(--color-primary)]"
+                  className="h-5 w-5 accent-primary"
                 />
               </label>
 
@@ -365,8 +365,8 @@ export function ProductFormModal({
                     onClick={() => setPaymentMethod("cash")}
                     className={`min-h-9 cursor-pointer rounded-lg border text-xs font-medium ${
                       paymentMethod === "cash"
-                        ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
-                        : "border-[var(--color-border)] bg-white"
+                        ? "border-primary bg-primary text-white"
+                        : "border-border bg-white"
                     }`}
                   >
                     จ่ายเงินสด
@@ -376,8 +376,8 @@ export function ProductFormModal({
                     onClick={() => setPaymentMethod("transfer")}
                     className={`min-h-9 cursor-pointer rounded-lg border text-xs font-medium ${
                       paymentMethod === "transfer"
-                        ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
-                        : "border-[var(--color-border)] bg-white"
+                        ? "border-primary bg-primary text-white"
+                        : "border-border bg-white"
                     }`}
                   >
                     โอนจ่าย
@@ -403,15 +403,15 @@ export function ProductFormModal({
                 inputMode="numeric"
                 value={lowThreshold}
                 onChange={(e) => setLowThreshold(e.target.value)}
-                className="tabular-nums min-h-11 w-full rounded-lg border border-[var(--color-border)] px-3 text-base focus:border-[var(--color-primary)] focus:outline-none"
+                className="tabular-nums min-h-11 w-full rounded-lg border border-border px-3 text-base focus:border-primary focus:outline-none"
               />
             </div>
           ) : null}
 
           {/* Optional Flexible Variants (Size / Color) */}
-          <div className="overflow-hidden rounded-xl border border-[var(--color-border)] bg-white">
+          <div className="overflow-hidden rounded-xl border border-border bg-white">
             <div className="flex items-center justify-between gap-2 px-3.5 py-3">
-              <span className="text-sm font-medium text-[var(--color-foreground)]">
+              <span className="text-sm font-medium text-foreground">
                 แยกไซส์ / สี
               </span>
               <button
@@ -446,7 +446,7 @@ export function ProductFormModal({
                   }
                 }}
                 className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 ${
-                  hasVariants ? "bg-[var(--color-primary)]" : "bg-slate-200"
+                  hasVariants ? "bg-primary" : "bg-slate-200"
                 }`}
               >
                 <span
@@ -521,7 +521,7 @@ export function ProductFormModal({
                             )
                           }
                           placeholder="ไซส์/สี เช่น M, ดำ-L"
-                          className="min-h-9 w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50/60 px-2.5 text-xs font-medium focus:border-[var(--color-primary)] focus:bg-white focus:outline-none"
+                          className="min-h-9 w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50/60 px-2.5 text-xs font-medium focus:border-primary focus:bg-white focus:outline-none"
                         />
                         {row.id ? (
                           <span className="tabular-nums w-full min-w-0 truncate rounded-lg border border-slate-200 bg-slate-50/60 px-1.5 py-2 text-center text-xs font-semibold text-slate-600">
@@ -545,7 +545,7 @@ export function ProductFormModal({
                             }
                             placeholder="จำนวน"
                             aria-label="สต็อกตั้งต้น"
-                            className="tabular-nums min-h-9 w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50/60 px-1.5 text-center text-xs focus:border-[var(--color-primary)] focus:bg-white focus:outline-none"
+                            className="tabular-nums min-h-9 w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50/60 px-1.5 text-center text-xs focus:border-primary focus:bg-white focus:outline-none"
                           />
                         )}
                         <button
@@ -556,7 +556,7 @@ export function ProductFormModal({
                             )
                           }
                           aria-label="ลบตัวเลือก"
-                          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-red-50 hover:text-[var(--color-destructive)] active:scale-95"
+                          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-red-50 hover:text-destructive active:scale-95"
                         >
                           <X className="h-4 w-4" />
                         </button>
@@ -566,7 +566,7 @@ export function ProductFormModal({
                         className={`grid gap-1.5 ${role === "owner" ? "grid-cols-2" : "grid-cols-1"}`}
                       >
                         <div>
-                          <label className="mb-0.5 block text-[10px] text-[var(--color-muted-foreground)]">
+                          <label className="mb-0.5 block text-[10px] text-muted-foreground">
                             ราคาขาย
                           </label>
                           <input
@@ -585,12 +585,12 @@ export function ProductFormModal({
                               )
                             }
                             placeholder="ราคาปกติ"
-                            className="tabular-nums min-h-8 w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50/60 px-2 text-right text-xs focus:border-[var(--color-primary)] focus:bg-white focus:outline-none"
+                            className="tabular-nums min-h-8 w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50/60 px-2 text-right text-xs focus:border-primary focus:bg-white focus:outline-none"
                           />
                         </div>
                         {role === "owner" ? (
                           <div>
-                            <label className="mb-0.5 block text-[10px] text-[var(--color-muted-foreground)]">
+                            <label className="mb-0.5 block text-[10px] text-muted-foreground">
                               ต้นทุน
                             </label>
                             <input
@@ -612,7 +612,7 @@ export function ProductFormModal({
                                 )
                               }
                               placeholder="ต้นทุนปกติ"
-                              className="tabular-nums min-h-8 w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50/60 px-2 text-right text-xs focus:border-[var(--color-primary)] focus:bg-white focus:outline-none"
+                              className="tabular-nums min-h-8 w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50/60 px-2 text-right text-xs focus:border-primary focus:bg-white focus:outline-none"
                             />
                           </div>
                         ) : null}
@@ -657,10 +657,10 @@ export function ProductFormModal({
                   alt="ตัวอย่างรูปสินค้า"
                   width={64}
                   height={64}
-                  className="h-16 w-16 rounded-xl border border-[var(--color-border)] object-cover"
+                  className="h-16 w-16 rounded-xl border border-border object-cover"
                 />
               ) : null}
-              <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-[var(--color-border)] bg-slate-50 px-3 text-sm font-medium hover:bg-slate-100">
+              <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-border bg-slate-50 px-3 text-sm font-medium hover:bg-slate-100">
                 <Upload className="h-4 w-4" />
                 <span>{uploading ? "กำลังอัปโหลด..." : "เลือกรูป / ถ่ายรูป"}</span>
                 <input
@@ -675,7 +675,7 @@ export function ProductFormModal({
                 <button
                   type="button"
                   onClick={() => setImageUrl(null)}
-                  className="cursor-pointer text-xs text-[var(--color-destructive)] hover:underline"
+                  className="cursor-pointer text-xs text-destructive hover:underline"
                 >
                   ลบรูป
                 </button>
@@ -686,7 +686,7 @@ export function ProductFormModal({
           {error ? (
             <div
               role="alert"
-              className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-[var(--color-destructive)]"
+              className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-destructive"
             >
               {error}
             </div>
@@ -696,7 +696,7 @@ export function ProductFormModal({
             <button
               type="submit"
               disabled={isPending || uploading}
-              className="min-h-12 w-full cursor-pointer rounded-xl bg-[var(--color-primary)] font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+              className="min-h-12 w-full cursor-pointer rounded-xl bg-primary font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
             >
               {isPending ? "กำลังบันทึก..." : "บันทึกสินค้า"}
             </button>
@@ -706,7 +706,7 @@ export function ProductFormModal({
                 type="button"
                 disabled={isPending}
                 onClick={handleDelete}
-                className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 text-sm font-medium text-[var(--color-destructive)] hover:bg-red-100"
+                className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 text-sm font-medium text-destructive hover:bg-red-100"
               >
                 <Trash2 className="h-4 w-4" />
                 <span>ปิดการใช้งานสินค้านี้</span>

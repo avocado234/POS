@@ -30,7 +30,7 @@ export function MovementHistorySheet({
     >
       <div className="space-y-2">
           {movements.length === 0 ? (
-            <p className="py-10 text-center text-sm text-[var(--color-muted-foreground)]">
+            <p className="py-10 text-center text-sm text-muted-foreground">
               ยังไม่มีประวัติความเคลื่อนไหว
             </p>
           ) : (
@@ -39,7 +39,7 @@ export function MovementHistorySheet({
               return (
                 <div
                   key={m.id}
-                  className="flex items-center justify-between rounded-xl border border-[var(--color-border)] bg-white p-3"
+                  className="flex items-center justify-between rounded-xl border border-border bg-white p-3"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
@@ -51,12 +51,12 @@ export function MovementHistorySheet({
                           {m.variant_label}
                         </span>
                       ) : null}
-                      <span className="text-[11px] text-[var(--color-muted-foreground)]">
+                      <span className="text-[11px] text-muted-foreground">
                         {formatDateTimeTH(m.created_at)}
                       </span>
                     </div>
                     {m.note ? (
-                      <p className="mt-1 truncate text-xs text-[var(--color-muted-foreground)]">
+                      <p className="mt-1 truncate text-xs text-muted-foreground">
                         {m.note}
                       </p>
                     ) : null}
@@ -67,13 +67,13 @@ export function MovementHistorySheet({
                         positive
                           ? "text-emerald-700"
                           : m.qty_change < 0
-                            ? "text-[var(--color-destructive)]"
+                            ? "text-destructive"
                             : "text-slate-600"
                       }`}
                     >
                       {positive ? `+${m.qty_change}` : m.qty_change}
                     </p>
-                    <p className="tabular-nums text-[11px] text-[var(--color-muted-foreground)]">
+                    <p className="tabular-nums text-[11px] text-muted-foreground">
                       {m.qty_before} → {m.qty_after}
                     </p>
                   </div>

@@ -17,7 +17,7 @@ interface AuditLogViewProps {
 
 const TONE_CLASS: Record<"amber" | "red" | "emerald" | "slate", string> = {
   amber: "bg-amber-50 text-amber-800 border-amber-200",
-  red: "bg-red-50 text-[var(--color-destructive)] border-red-200",
+  red: "bg-red-50 text-destructive border-red-200",
   emerald: "bg-emerald-50 text-emerald-800 border-emerald-200",
   slate: "bg-slate-100 text-slate-700 border-slate-200",
 };
@@ -53,16 +53,16 @@ export function AuditLogView({ logs }: AuditLogViewProps) {
           <Link
             href="/reports"
             aria-label="กลับหน้าสรุปผลประกอบการ"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--color-border)] bg-white text-[var(--color-foreground)] transition-all duration-150 hover:bg-slate-50 active:scale-95"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-white text-foreground transition-all duration-150 hover:bg-slate-50 active:scale-95"
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
           <div>
-            <h1 className="flex items-center gap-1.5 text-lg font-bold text-[var(--color-foreground)]">
-              <ShieldCheck className="h-4 w-4 text-[var(--color-primary)]" />
+            <h1 className="flex items-center gap-1.5 text-lg font-bold text-foreground">
+              <ShieldCheck className="h-4 w-4 text-primary" />
               <span>ประวัติการใช้งานพนักงาน</span>
             </h1>
-            <p className="text-xs text-[var(--color-muted-foreground)]">
+            <p className="text-xs text-muted-foreground">
               บันทึกอัตโนมัติ (เฉพาะเจ้าของร้าน · ลบหรือแก้ไขไม่ได้)
             </p>
           </div>
@@ -72,7 +72,7 @@ export function AuditLogView({ logs }: AuditLogViewProps) {
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <div className="relative flex-1">
           <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-muted-foreground)]"
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
           />
           <input
@@ -80,7 +80,7 @@ export function AuditLogView({ logs }: AuditLogViewProps) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="ค้นหาเลขบิล ชื่อสินค้า หรือชื่อพนักงาน..."
-            className="min-h-10 w-full rounded-xl border border-[var(--color-border)] bg-white pl-10 pr-3 text-sm focus:border-[var(--color-primary)] focus:outline-none"
+            className="min-h-10 w-full rounded-xl border border-border bg-white pl-10 pr-3 text-sm focus:border-primary focus:outline-none"
           />
         </div>
 
@@ -88,7 +88,7 @@ export function AuditLogView({ logs }: AuditLogViewProps) {
           value={actorName}
           onChange={(e) => setActorName(e.target.value)}
           aria-label="กรองตามผู้ใช้งาน"
-          className="min-h-10 rounded-xl border border-[var(--color-border)] bg-white px-3 text-xs font-medium text-[var(--color-foreground)] focus:border-[var(--color-primary)] focus:outline-none"
+          className="min-h-10 rounded-xl border border-border bg-white px-3 text-xs font-medium text-foreground focus:border-primary focus:outline-none"
         >
           <option value="all">ผู้ใช้งานทั้งหมด</option>
           {actors.map((name) => (
@@ -114,8 +114,8 @@ export function AuditLogView({ logs }: AuditLogViewProps) {
             onClick={() => setGroup(tab.key)}
             className={`min-h-9 cursor-pointer rounded-lg border px-3 text-xs font-medium transition-all duration-150 active:scale-95 ${
               group === tab.key
-                ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
-                : "border-[var(--color-border)] bg-white text-[var(--color-foreground)] hover:bg-slate-50"
+                ? "border-primary bg-primary text-white"
+                : "border-border bg-white text-foreground hover:bg-slate-50"
             }`}
           >
             {tab.label}
@@ -124,7 +124,7 @@ export function AuditLogView({ logs }: AuditLogViewProps) {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-[var(--color-border)] bg-white p-8 text-center text-sm text-[var(--color-muted-foreground)]">
+        <div className="rounded-xl border border-dashed border-border bg-white p-8 text-center text-sm text-muted-foreground">
           ยังไม่มีประวัติการใช้งานในหมวดนี้
         </div>
       ) : (
@@ -137,7 +137,7 @@ export function AuditLogView({ logs }: AuditLogViewProps) {
             return (
               <div
                 key={log.id}
-                className="rounded-xl border border-[var(--color-border)] bg-white p-3.5"
+                className="rounded-xl border border-border bg-white p-3.5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -146,18 +146,18 @@ export function AuditLogView({ logs }: AuditLogViewProps) {
                     >
                       {meta.label}
                     </span>
-                    <span className="text-xs font-semibold text-[var(--color-foreground)]">
+                    <span className="text-xs font-semibold text-foreground">
                       {log.actor_name}
                     </span>
                     <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">
                       {log.actor_role === "owner" ? "เจ้าของร้าน" : "พนักงาน"}
                     </span>
                   </div>
-                  <span className="tabular-nums text-[11px] text-[var(--color-muted-foreground)]">
+                  <span className="tabular-nums text-[11px] text-muted-foreground">
                     {formatDateTimeTH(log.created_at)}
                   </span>
                 </div>
-                <p className="mt-1.5 text-sm text-[var(--color-foreground)]">
+                <p className="mt-1.5 text-sm text-foreground">
                   {log.summary}
                 </p>
               </div>
