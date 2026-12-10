@@ -39,6 +39,53 @@ describe("inventory-metrics", () => {
     });
   });
 
+  it("uses per-variant cost_override and price_override when product has active variants", () => {
+    const result = calculateInventoryValuation([
+      makeProduct({
+        id: "p-var",
+        cost_price: 50,
+        default_price: 250,
+        stock_qty: 5,
+        product_variants: [
+          {
+            id: "v-s",
+            product_id: "p-var",
+            label: "S",
+            stock_qty: 2,
+            low_stock_threshold: 1,
+            price_override: null,
+            cost_override: null,
+            sort_order: 0,
+            is_active: true,
+            created_at: "2026-10-01T00:00:00Z",
+            updated_at: "2026-10-01T00:00:00Z",
+          },
+          {
+            id: "v-xl",
+            product_id: "p-var",
+            label: "XL",
+            stock_qty: 3,
+            low_stock_threshold: 1,
+            price_override: 290,
+            cost_override: 80,
+            sort_order: 1,
+            is_active: true,
+            created_at: "2026-10-01T00:00:00Z",
+            updated_at: "2026-10-01T00:00:00Z",
+          },
+        ],
+      }),
+    ]);
+
+    // 2 * (50 cost, 250 retail) + 3 * (80 cost, 290 retail) = 340 cost, 1370 retail
+    assert.deepEqual(result, {
+      totalUnits: 5,
+      totalCostValue: 340,
+      totalRetailValue: 1370,
+      potentialProfit: 1030,
+    });
+  });
+
   it("flags products older than 30 days with stock > 0 and no recent sales as dead stock", () => {
     const nowMs = Date.parse("2026-12-09T12:00:00Z");
     const products = [

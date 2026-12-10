@@ -18,6 +18,7 @@ interface VariantRowState {
   label: string;
   stockStr: string;
   priceOverrideStr: string;
+  costOverrideStr: string;
 }
 
 const COLOR_SWATCHES = [
@@ -77,6 +78,10 @@ export function ProductFormModal({
         v.price_override !== null && v.price_override !== undefined
           ? String(v.price_override)
           : "",
+      costOverrideStr:
+        v.cost_override !== null && v.cost_override !== undefined
+          ? String(v.cost_override)
+          : "",
     }))
   );
   const [uploading, setUploading] = useState(false);
@@ -132,6 +137,12 @@ export function ProductFormModal({
             row.priceOverrideStr.trim() !== ""
               ? Math.max(Number(row.priceOverrideStr) || 0, 0)
               : null,
+          costOverride:
+            role === "owner"
+              ? row.costOverrideStr.trim() !== ""
+                ? Math.max(Number(row.costOverrideStr) || 0, 0)
+                : null
+              : undefined,
         }))
       : isEditing && initialActiveVariants.length > 0
         ? []
@@ -398,36 +409,56 @@ export function ProductFormModal({
           ) : null}
 
           {/* Optional Flexible Variants (Size / Color) */}
-          <div className="space-y-3 overflow-hidden rounded-xl border border-[var(--color-border)] bg-slate-50 p-3">
-            <label className="flex cursor-pointer items-center justify-between gap-2">
-              <div>
-                <span className="block text-sm font-medium text-[var(--color-foreground)]">
-                  แยกไซส์ / สี (Variants)
-                </span>
-                <span className="text-xs text-[var(--color-muted-foreground)]">
-                  เปิดเมื่อต้องการนับสต็อกแยก S, M, L หรือแยกสี (Freesize ไม่ต้องเปิด)
-                </span>
-              </div>
-              <input
-                type="checkbox"
-                checked={hasVariants}
-                onChange={(e) => {
-                  const next = e.target.checked;
+          <div className="overflow-hidden rounded-xl border border-[var(--color-border)] bg-white">
+            <div className="flex items-center justify-between gap-2 px-3.5 py-3">
+              <span className="text-sm font-medium text-[var(--color-foreground)]">
+                แยกไซส์ / สี
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={hasVariants}
+                aria-label="เปิด/ปิดแยกไซส์หรือสี"
+                onClick={() => {
+                  const next = !hasVariants;
                   setHasVariants(next);
                   if (next && variantRows.length === 0) {
                     setVariantRows([
-                      { label: "S", stockStr: "0", priceOverrideStr: "" },
-                      { label: "M", stockStr: "0", priceOverrideStr: "" },
-                      { label: "L", stockStr: "0", priceOverrideStr: "" },
+                      {
+                        label: "S",
+                        stockStr: "0",
+                        priceOverrideStr: "",
+                        costOverrideStr: "",
+                      },
+                      {
+                        label: "M",
+                        stockStr: "0",
+                        priceOverrideStr: "",
+                        costOverrideStr: "",
+                      },
+                      {
+                        label: "L",
+                        stockStr: "0",
+                        priceOverrideStr: "",
+                        costOverrideStr: "",
+                      },
                     ]);
                   }
                 }}
-                className="h-5 w-5 accent-[var(--color-primary)]"
-              />
-            </label>
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 ${
+                  hasVariants ? "bg-[var(--color-primary)]" : "bg-slate-200"
+                }`}
+              >
+                <span
+                  className={`inline-block h-4 w-4 rounded-full bg-white shadow-xs transition-transform duration-200 ${
+                    hasVariants ? "translate-x-6" : "translate-x-1"
+                  }`}
+                />
+              </button>
+            </div>
 
             {hasVariants ? (
-              <div className="space-y-2.5 border-t border-[var(--color-border)] pt-2.5">
+              <div className="space-y-3 border-t border-slate-100 px-3.5 pb-3.5 pt-3">
                 <div className="flex flex-wrap gap-1.5">
                   <button
                     type="button"
@@ -442,114 +473,150 @@ export function ProductFormModal({
                             label: s,
                             stockStr: "0",
                             priceOverrideStr: "",
+                            costOverrideStr: "",
                           }));
                         return [...prev, ...additions];
                       })
                     }
-                    className="cursor-pointer rounded-lg border border-[var(--color-border)] bg-white px-2.5 py-1 text-xs font-medium hover:bg-slate-100"
+                    className="cursor-pointer rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 active:scale-95"
                   >
-                    + ชุด S / M / L / XL
+                    + ชุด S–XL
                   </button>
                   <button
                     type="button"
                     onClick={() =>
                       setVariantRows((prev) => [
                         ...prev,
-                        { label: "", stockStr: "0", priceOverrideStr: "" },
+                        {
+                          label: "",
+                          stockStr: "0",
+                          priceOverrideStr: "",
+                          costOverrideStr: "",
+                        },
                       ])
                     }
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[var(--color-border)] bg-white px-2.5 py-1 text-xs font-medium hover:bg-slate-100"
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 active:scale-95"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     <span>เพิ่มตัวเลือก</span>
                   </button>
                 </div>
 
-                {variantRows.length > 0 ? (
-                  <div className="grid grid-cols-[minmax(0,1fr)_3.75rem_4.75rem_2rem] items-center gap-1.5 px-0.5 text-[11px] font-medium text-[var(--color-muted-foreground)]">
-                    <span>ไซส์ / สี</span>
-                    <span className="text-center">จำนวน</span>
-                    <span className="text-right">ราคาพิเศษ</span>
-                    <span aria-hidden="true" />
-                  </div>
-                ) : null}
-
-                <div className="space-y-2">
+                <div className="divide-y divide-slate-100">
                   {variantRows.map((row, idx) => (
                     <div
                       key={row.id ?? `new-${idx}`}
-                      className="grid grid-cols-[minmax(0,1fr)_3.75rem_4.75rem_2rem] items-center gap-1.5"
+                      className="space-y-2 py-2.5 first:pt-0 last:pb-0"
                     >
-                      <input
-                        type="text"
-                        required
-                        value={row.label}
-                        onChange={(e) =>
-                          setVariantRows((prev) =>
-                            prev.map((r, i) =>
-                              i === idx ? { ...r, label: e.target.value } : r
-                            )
-                          )
-                        }
-                        placeholder="ไซส์/สี"
-                        className="min-h-9 w-full min-w-0 rounded-lg border border-[var(--color-border)] bg-white px-2.5 text-xs focus:border-[var(--color-primary)] focus:outline-none"
-                      />
-                      {row.id ? (
-                        <span className="tabular-nums w-full min-w-0 truncate rounded-lg border border-[var(--color-border)] bg-white px-1.5 py-2 text-center text-xs font-semibold text-slate-600">
-                          {row.stockStr}
-                        </span>
-                      ) : (
+                      <div className="grid grid-cols-[minmax(0,1fr)_4.5rem_2rem] items-center gap-1.5">
                         <input
-                          type="number"
-                          min={0}
-                          step="1"
-                          inputMode="numeric"
-                          value={row.stockStr}
+                          type="text"
+                          required
+                          value={row.label}
                           onChange={(e) =>
                             setVariantRows((prev) =>
                               prev.map((r, i) =>
-                                i === idx
-                                  ? { ...r, stockStr: e.target.value }
-                                  : r
+                                i === idx ? { ...r, label: e.target.value } : r
                               )
                             )
                           }
-                          placeholder="0"
-                          aria-label="สต็อกตั้งต้น"
-                          className="tabular-nums min-h-9 w-full min-w-0 rounded-lg border border-[var(--color-border)] bg-white px-1.5 text-center text-xs focus:border-[var(--color-primary)] focus:outline-none"
+                          placeholder="ไซส์/สี เช่น M, ดำ-L"
+                          className="min-h-9 w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50/60 px-2.5 text-xs font-medium focus:border-[var(--color-primary)] focus:bg-white focus:outline-none"
                         />
-                      )}
-                      <input
-                        type="number"
-                        min={0}
-                        step="1"
-                        inputMode="decimal"
-                        value={row.priceOverrideStr}
-                        onChange={(e) =>
-                          setVariantRows((prev) =>
-                            prev.map((r, i) =>
-                              i === idx
-                                ? { ...r, priceOverrideStr: e.target.value }
-                                : r
+                        {row.id ? (
+                          <span className="tabular-nums w-full min-w-0 truncate rounded-lg border border-slate-200 bg-slate-50/60 px-1.5 py-2 text-center text-xs font-semibold text-slate-600">
+                            {row.stockStr} ตัว
+                          </span>
+                        ) : (
+                          <input
+                            type="number"
+                            min={0}
+                            step="1"
+                            inputMode="numeric"
+                            value={row.stockStr}
+                            onChange={(e) =>
+                              setVariantRows((prev) =>
+                                prev.map((r, i) =>
+                                  i === idx
+                                    ? { ...r, stockStr: e.target.value }
+                                    : r
+                                )
+                              )
+                            }
+                            placeholder="จำนวน"
+                            aria-label="สต็อกตั้งต้น"
+                            className="tabular-nums min-h-9 w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50/60 px-1.5 text-center text-xs focus:border-[var(--color-primary)] focus:bg-white focus:outline-none"
+                          />
+                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setVariantRows((prev) =>
+                              prev.filter((_, i) => i !== idx)
                             )
-                          )
-                        }
-                        placeholder="ปกติ"
-                        aria-label="ราคาเฉพาะไซส์ (ไม่บังคับ)"
-                        className="tabular-nums min-h-9 w-full min-w-0 rounded-lg border border-[var(--color-border)] bg-white px-2 text-right text-xs focus:border-[var(--color-primary)] focus:outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setVariantRows((prev) =>
-                            prev.filter((_, i) => i !== idx)
-                          )
-                        }
-                        aria-label="ลบตัวเลือก"
-                        className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-red-50 hover:text-[var(--color-destructive)] active:scale-95"
+                          }
+                          aria-label="ลบตัวเลือก"
+                          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-red-50 hover:text-[var(--color-destructive)] active:scale-95"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+
+                      <div
+                        className={`grid gap-1.5 ${role === "owner" ? "grid-cols-2" : "grid-cols-1"}`}
                       >
-                        <X className="h-4 w-4" />
-                      </button>
+                        <div>
+                          <label className="mb-0.5 block text-[10px] text-[var(--color-muted-foreground)]">
+                            ราคาขาย
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            step="1"
+                            inputMode="decimal"
+                            value={row.priceOverrideStr}
+                            onChange={(e) =>
+                              setVariantRows((prev) =>
+                                prev.map((r, i) =>
+                                  i === idx
+                                    ? { ...r, priceOverrideStr: e.target.value }
+                                    : r
+                                )
+                              )
+                            }
+                            placeholder="ราคาปกติ"
+                            className="tabular-nums min-h-8 w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50/60 px-2 text-right text-xs focus:border-[var(--color-primary)] focus:bg-white focus:outline-none"
+                          />
+                        </div>
+                        {role === "owner" ? (
+                          <div>
+                            <label className="mb-0.5 block text-[10px] text-[var(--color-muted-foreground)]">
+                              ต้นทุน
+                            </label>
+                            <input
+                              type="number"
+                              min={0}
+                              step="0.01"
+                              inputMode="decimal"
+                              value={row.costOverrideStr}
+                              onChange={(e) =>
+                                setVariantRows((prev) =>
+                                  prev.map((r, i) =>
+                                    i === idx
+                                      ? {
+                                          ...r,
+                                          costOverrideStr: e.target.value,
+                                        }
+                                      : r
+                                  )
+                                )
+                              }
+                              placeholder="ต้นทุนปกติ"
+                              className="tabular-nums min-h-8 w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50/60 px-2 text-right text-xs focus:border-[var(--color-primary)] focus:bg-white focus:outline-none"
+                            />
+                          </div>
+                        ) : null}
+                      </div>
                     </div>
                   ))}
                 </div>

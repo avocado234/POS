@@ -1,3 +1,8 @@
+import {
+  getActiveVariants,
+  getEffectiveVariantCost,
+  getEffectiveVariantPrice,
+} from "@/lib/variants";
 import type { Product } from "@/types/database";
 
 export const DEAD_STOCK_DAYS = 30;
@@ -22,6 +27,19 @@ export function calculateInventoryValuation(
   let totalRetailValue = 0;
 
   for (const p of products) {
+    const activeVariants = getActiveVariants(p);
+    if (activeVariants.length > 0) {
+      for (const v of activeVariants) {
+        const vQty = Math.max(Number(v.stock_qty) || 0, 0);
+        if (vQty === 0) continue;
+        totalUnits += vQty;
+        totalCostValue += vQty * Math.max(getEffectiveVariantCost(p, v), 0);
+        totalRetailValue +=
+          vQty * Math.max(getEffectiveVariantPrice(p, v), 0);
+      }
+      continue;
+    }
+
     const qty = Math.max(Number(p.stock_qty) || 0, 0);
     if (qty === 0) continue;
     const cost = Math.max(Number(p.cost_price ?? 0) || 0, 0);

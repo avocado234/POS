@@ -42,7 +42,9 @@ export default async function ReportsPage() {
     supabase.from("store_settings").select("store_name").eq("id", 1).maybeSingle(),
     supabase
       .from("products")
-      .select("id, default_price, cost_price, stock_qty, created_at")
+      .select(
+        "id, default_price, cost_price, stock_qty, created_at, product_variants(id, label, stock_qty, price_override, cost_override, is_active, sort_order)"
+      )
       .eq("is_active", true),
     supabase
       .from("stock_movements")

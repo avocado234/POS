@@ -284,10 +284,10 @@ export function InventoryManager({
                     <span
                       className={`tabular-nums inline-block rounded-lg px-2.5 py-1 text-sm font-bold ${
                         outOfStock
-                          ? "bg-red-50 text-[var(--color-destructive)]"
+                          ? "border border-red-200/70 bg-red-50 text-[var(--color-destructive)]"
                           : lowStock
-                            ? "bg-amber-50 text-amber-800"
-                            : "bg-emerald-50 text-emerald-800"
+                            ? "border border-amber-200/70 bg-amber-50/80 text-amber-800"
+                            : "bg-slate-100 text-[var(--color-foreground)]"
                       }`}
                     >
                       {product.stock_qty} ตัว
@@ -297,20 +297,31 @@ export function InventoryManager({
 
                 {activeVariants.length > 0 ? (
                   <div className="mt-2.5 flex flex-wrap gap-1.5">
-                    {activeVariants.map((v) => (
-                      <span
-                        key={v.id}
-                        className={`tabular-nums rounded-md border px-2 py-0.5 text-[11px] font-medium ${
-                          v.stock_qty <= 0
-                            ? "border-red-200 bg-red-50 text-[var(--color-destructive)]"
-                            : v.stock_qty <= v.low_stock_threshold
-                              ? "border-amber-200 bg-amber-50 text-amber-800"
-                              : "border-[var(--color-border)] bg-slate-50 text-slate-700"
-                        }`}
-                      >
-                        {v.label}: {v.stock_qty}
-                      </span>
-                    ))}
+                    {activeVariants.map((v) => {
+                      const vOut = v.stock_qty <= 0;
+                      const vLow = !vOut && v.stock_qty <= v.low_stock_threshold;
+                      return (
+                        <span
+                          key={v.id}
+                          className="tabular-nums inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50/70 px-2 py-0.5 text-[11px] font-medium text-slate-700"
+                        >
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              vOut
+                                ? "bg-red-500"
+                                : vLow
+                                  ? "bg-amber-500"
+                                  : "bg-emerald-500"
+                            }`}
+                            aria-hidden="true"
+                          />
+                          <span>{v.label}:</span>
+                          <span className="font-semibold text-[var(--color-foreground)]">
+                            {v.stock_qty}
+                          </span>
+                        </span>
+                      );
+                    })}
                   </div>
                 ) : null}
 
@@ -318,7 +329,7 @@ export function InventoryManager({
                   <button
                     type="button"
                     onClick={() => setStockInProduct(product)}
-                    className="flex min-h-9 cursor-pointer items-center justify-center gap-1 rounded-lg bg-emerald-50 px-2 text-xs font-medium text-emerald-800 transition-all duration-150 hover:bg-emerald-100 active:scale-95"
+                    className="flex min-h-9 cursor-pointer items-center justify-center gap-1 rounded-lg bg-[var(--color-primary)] px-2 text-xs font-medium text-white transition-all duration-150 hover:bg-slate-800 active:scale-95"
                   >
                     <ArrowDownToLine className="h-3.5 w-3.5" />
                     <span>รับเข้า</span>
@@ -326,7 +337,7 @@ export function InventoryManager({
                   <button
                     type="button"
                     onClick={() => setAuditProduct(product)}
-                    className="flex min-h-9 cursor-pointer items-center justify-center gap-1 rounded-lg bg-slate-100 px-2 text-xs font-medium text-slate-800 transition-all duration-150 hover:bg-slate-200 active:scale-95"
+                    className="flex min-h-9 cursor-pointer items-center justify-center gap-1 rounded-lg border border-[var(--color-border)] bg-white px-2 text-xs font-medium text-slate-700 transition-all duration-150 hover:bg-slate-50 active:scale-95"
                   >
                     <ClipboardCheck className="h-3.5 w-3.5" />
                     <span>เช็คจริง</span>

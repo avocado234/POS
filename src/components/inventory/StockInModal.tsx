@@ -89,7 +89,17 @@ export function StockInModal({ product, role, onClose }: StockInModalProps) {
                   <button
                     key={v.id}
                     type="button"
-                    onClick={() => setSelectedVariantId(v.id)}
+                    onClick={() => {
+                      setSelectedVariantId(v.id);
+                      if (!costManuallyEdited) {
+                        const nextCost = getEffectiveVariantCost(product, v);
+                        setTotalCostStr(
+                          nextCost > 0 && qty > 0
+                            ? String(Number((qty * nextCost).toFixed(2)))
+                            : ""
+                        );
+                      }
+                    }}
                     className={`tabular-nums min-h-9 cursor-pointer rounded-lg border px-3 text-xs font-medium transition-all duration-150 active:scale-95 ${
                       selectedVariantId === v.id
                         ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
