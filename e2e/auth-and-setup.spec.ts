@@ -88,4 +88,32 @@ test.describe("the prow Mobile Auth, Setup & PWA", () => {
     expect(json.start_url).toBe("/pos");
     expect(json.name).toContain("the prow");
   });
+
+  test("redirects all protected app routes to /login when unauthenticated", async ({
+    page,
+  }) => {
+    for (const route of [
+      "/pos",
+      "/inventory",
+      "/cashflow",
+      "/reports",
+      "/reports/audit",
+      "/settings",
+    ]) {
+      await page.goto(route);
+      await expect(page).toHaveURL(/\/login$/);
+    }
+  });
+
+  test("blocks unauthorized cron requests and serves security headers", async ({
+    request,
+  }) => {
+    const cronRes = await request.get("/api/cron/daily-line-summary");
+    expect(cronRes.status()).toBe(401);
+
+    const loginRes = await request.get("/login");
+    expect(loginRes.status()).toBe(200);
+    expect(loginRes.headers()["x-content-type-options"]).toBe("nosniff");
+    expect(loginRes.headers()["x-frame-options"]).toBe("DENY");
+  });
 });

@@ -76,6 +76,13 @@ describe("Daily Cash & Gross Profit Summary", () => {
     assert.equal(discounted.totalDiscount, 100);
     assert.equal(discounted.totalRevenue, 900);
     assert.equal(discounted.grossProfit, 350);
+
+    // Discount exceeding gross revenue clamps revenue to 0 and marginPct to 0
+    const overDiscounted = calculateGrossProfit(items, 2000);
+    assert.equal(overDiscounted.totalDiscount, 1000);
+    assert.equal(overDiscounted.totalRevenue, 0);
+    assert.equal(overDiscounted.grossProfit, -550);
+    assert.equal(overDiscounted.marginPct, 0);
   });
 
   it("formats readable Thai LINE daily summary", () => {

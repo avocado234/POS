@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test src/lib/__tests__/promptpay.test.ts src/lib/__tests__/username.test.ts src/lib/__tests__/csv.test.ts src/lib/__tests__/env.test.ts src/lib/__tests__/daily-summary.test.ts src/lib/__tests__/date-filter.test.ts src/lib/__tests__/report-csv.test.ts src/lib/__tests__/held-bills.test.ts src/lib/__tests__/inventory-metrics.test.ts src/lib/__tests__/shift-window.test.ts src/lib/__tests__/variants.test.ts src/lib/__tests__/audit.test.ts",
+    "test": "tsx --test src/lib/__tests__/promptpay.test.ts src/lib/__tests__/username.test.ts src/lib/__tests__/csv.test.ts src/lib/__tests__/env.test.ts src/lib/__tests__/daily-summary.test.ts src/lib/__tests__/date-filter.test.ts src/lib/__tests__/report-csv.test.ts src/lib/__tests__/held-bills.test.ts src/lib/__tests__/inventory-metrics.test.ts src/lib/__tests__/shift-window.test.ts src/lib/__tests__/variants.test.ts src/lib/__tests__/audit.test.ts src/lib/__tests__/format.test.ts src/lib/__tests__/line.test.ts src/lib/__tests__/cron-route.test.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {

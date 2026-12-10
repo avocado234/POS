@@ -73,4 +73,71 @@ describe("held-bills", () => {
     assert.equal(restored[0]?.unitPrice, 240);
     assert.equal(warnings.length, 2);
   });
+
+  it("reconciles variant items against live product_variants stock and drops out-of-stock variants", () => {
+    const productWithVariants: Product = {
+      ...sampleProduct,
+      id: "p-var",
+      name: "ชุดนอน",
+      stock_qty: 2,
+      product_variants: [
+        {
+          id: "v-m",
+          product_id: "p-var",
+          label: "M",
+          stock_qty: 2,
+          low_stock_threshold: 1,
+          price_override: null,
+          sort_order: 0,
+          is_active: true,
+          created_at: "2026-10-01T00:00:00Z",
+          updated_at: "2026-10-01T00:00:00Z",
+        },
+        {
+          id: "v-l",
+          product_id: "p-var",
+          label: "L",
+          stock_qty: 0,
+          low_stock_threshold: 1,
+          price_override: null,
+          sort_order: 1,
+          is_active: true,
+          created_at: "2026-10-01T00:00:00Z",
+          updated_at: "2026-10-01T00:00:00Z",
+        },
+      ],
+    };
+
+    const items: CartItem[] = [
+      {
+        productId: "p-var",
+        variantId: "v-m",
+        variantLabel: "M",
+        name: "ชุดนอน",
+        unitPrice: 250,
+        qty: 4,
+        maxStock: 5,
+        colorTag: "#334155",
+      },
+      {
+        productId: "p-var",
+        variantId: "v-l",
+        variantLabel: "L",
+        name: "ชุดนอน",
+        unitPrice: 250,
+        qty: 1,
+        maxStock: 1,
+        colorTag: "#334155",
+      },
+    ];
+
+    const { restored, warnings } = reconcileHeldBillItems(items, [
+      productWithVariants,
+    ]);
+    assert.equal(restored.length, 1);
+    assert.equal(restored[0]?.key, "p-var:v-m");
+    assert.equal(restored[0]?.qty, 2);
+    assert.equal(restored[0]?.maxStock, 2);
+    assert.equal(warnings.length, 2);
+  });
 });

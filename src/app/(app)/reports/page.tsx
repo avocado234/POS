@@ -22,7 +22,6 @@ export default async function ReportsPage() {
     { data: transactions },
     { data: sales },
     { data: settingsData },
-    { data: integrationsData },
     { data: productsData },
     { data: recentSalesMovements },
   ] = await Promise.all([
@@ -42,11 +41,6 @@ export default async function ReportsPage() {
       .limit(1000),
     supabase.from("store_settings").select("store_name").eq("id", 1).maybeSingle(),
     supabase
-      .from("store_integrations")
-      .select("line_channel_token, line_target_id")
-      .eq("id", 1)
-      .maybeSingle(),
-    supabase
       .from("products")
       .select("id, default_price, cost_price, stock_qty, created_at")
       .eq("is_active", true),
@@ -64,17 +58,12 @@ export default async function ReportsPage() {
   const inventoryValuation = calculateInventoryValuation(products);
   const deadStockCount = getDeadStockIds(products, soldIds).size;
 
-  const lineConfigured = Boolean(
-    integrationsData?.line_channel_token && integrationsData?.line_target_id
-  );
-
   return (
     <ReportsDashboard
       transactions={(transactions ?? []) as Transaction[]}
       sales={(sales ?? []) as Sale[]}
       todayDate={today}
       storeName={settingsData?.store_name ?? "ร้านเสื้อผ้าของฉัน"}
-      lineConfigured={lineConfigured}
       inventoryValuation={inventoryValuation}
       deadStockCount={deadStockCount}
     />

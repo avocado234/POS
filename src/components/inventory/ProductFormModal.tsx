@@ -191,6 +191,10 @@ export function ProductFormModal({
       aria-label={isEditing ? "แก้ไขรายการสินค้า" : "เพิ่มรายการสินค้าใหม่"}
     >
       <div className="animate-sheet-up flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-2xl bg-[var(--color-card)] pb-[env(safe-area-inset-bottom)] sm:rounded-2xl sm:pb-0">
+        <div
+          className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-slate-200 sm:hidden"
+          aria-hidden="true"
+        />
         <div className="flex items-center justify-between border-b border-[var(--color-border)] px-4 py-3.5">
           <h2 className="text-base font-semibold">
             {isEditing ? "แก้ไขรายการสินค้า" : "เพิ่มรายการสินค้าใหม่"}
@@ -394,7 +398,7 @@ export function ProductFormModal({
           ) : null}
 
           {/* Optional Flexible Variants (Size / Color) */}
-          <div className="space-y-3 rounded-xl border border-[var(--color-border)] bg-slate-50 p-3.5">
+          <div className="space-y-3 overflow-hidden rounded-xl border border-[var(--color-border)] bg-slate-50 p-3">
             <label className="flex cursor-pointer items-center justify-between gap-2">
               <div>
                 <span className="block text-sm font-medium text-[var(--color-foreground)]">
@@ -461,11 +465,20 @@ export function ProductFormModal({
                   </button>
                 </div>
 
+                {variantRows.length > 0 ? (
+                  <div className="grid grid-cols-[minmax(0,1fr)_3.75rem_4.75rem_2rem] items-center gap-1.5 px-0.5 text-[11px] font-medium text-[var(--color-muted-foreground)]">
+                    <span>ไซส์ / สี</span>
+                    <span className="text-center">จำนวน</span>
+                    <span className="text-right">ราคาพิเศษ</span>
+                    <span aria-hidden="true" />
+                  </div>
+                ) : null}
+
                 <div className="space-y-2">
                   {variantRows.map((row, idx) => (
                     <div
                       key={row.id ?? `new-${idx}`}
-                      className="grid grid-cols-[1fr_4.5rem_5.25rem_2.25rem] items-center gap-1.5"
+                      className="grid grid-cols-[minmax(0,1fr)_3.75rem_4.75rem_2rem] items-center gap-1.5"
                     >
                       <input
                         type="text"
@@ -478,12 +491,12 @@ export function ProductFormModal({
                             )
                           )
                         }
-                        placeholder="ไซส์/สี เช่น M, ดำ-L"
-                        className="min-h-9 rounded-lg border border-[var(--color-border)] bg-white px-2.5 text-xs focus:border-[var(--color-primary)] focus:outline-none"
+                        placeholder="ไซส์/สี"
+                        className="min-h-9 w-full min-w-0 rounded-lg border border-[var(--color-border)] bg-white px-2.5 text-xs focus:border-[var(--color-primary)] focus:outline-none"
                       />
                       {row.id ? (
-                        <span className="tabular-nums rounded-lg bg-white px-2 py-2 text-center text-xs font-semibold text-slate-600">
-                          เหลือ {row.stockStr}
+                        <span className="tabular-nums w-full min-w-0 truncate rounded-lg border border-[var(--color-border)] bg-white px-1.5 py-2 text-center text-xs font-semibold text-slate-600">
+                          {row.stockStr}
                         </span>
                       ) : (
                         <input
@@ -501,9 +514,9 @@ export function ProductFormModal({
                               )
                             )
                           }
-                          placeholder="สต็อก"
+                          placeholder="0"
                           aria-label="สต็อกตั้งต้น"
-                          className="tabular-nums min-h-9 rounded-lg border border-[var(--color-border)] bg-white px-2 text-center text-xs focus:border-[var(--color-primary)] focus:outline-none"
+                          className="tabular-nums min-h-9 w-full min-w-0 rounded-lg border border-[var(--color-border)] bg-white px-1.5 text-center text-xs focus:border-[var(--color-primary)] focus:outline-none"
                         />
                       )}
                       <input
@@ -521,9 +534,9 @@ export function ProductFormModal({
                             )
                           )
                         }
-                        placeholder="ราคาพิเศษ"
+                        placeholder="ปกติ"
                         aria-label="ราคาเฉพาะไซส์ (ไม่บังคับ)"
-                        className="tabular-nums min-h-9 rounded-lg border border-[var(--color-border)] bg-white px-2 text-right text-xs focus:border-[var(--color-primary)] focus:outline-none"
+                        className="tabular-nums min-h-9 w-full min-w-0 rounded-lg border border-[var(--color-border)] bg-white px-2 text-right text-xs focus:border-[var(--color-primary)] focus:outline-none"
                       />
                       <button
                         type="button"
@@ -533,7 +546,7 @@ export function ProductFormModal({
                           )
                         }
                         aria-label="ลบตัวเลือก"
-                        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-[var(--color-destructive)]"
+                        className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-red-50 hover:text-[var(--color-destructive)] active:scale-95"
                       >
                         <X className="h-4 w-4" />
                       </button>

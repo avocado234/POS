@@ -1,13 +1,11 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Check, Copy, Download, Package, Send, ShieldCheck } from "lucide-react";
+import { Download, Package, ShieldCheck } from "lucide-react";
 import { CashflowBarChart } from "@/components/reports/CashflowBarChart";
-import { sendTodayLineSummaryAction } from "@/app/(app)/reports/actions";
 import {
   calculateGrossProfit,
-  formatDailyLineSummary,
   summarizeCashflowPeriod,
 } from "@/lib/daily-summary";
 import {
@@ -17,8 +15,7 @@ import {
 } from "@/lib/date-filter";
 import type { InventoryValuation } from "@/lib/inventory-metrics";
 import { buildReportCsv } from "@/lib/report-csv";
-import { getSalePaymentBreakdown } from "@/lib/shift-window";
-import { formatBaht, formatDateTH } from "@/lib/format";
+import { formatBaht } from "@/lib/format";
 import type { Sale, SaleItem, Transaction } from "@/types/database";
 
 interface ReportsDashboardProps {
@@ -26,7 +23,6 @@ interface ReportsDashboardProps {
   sales: Sale[];
   todayDate: string;
   storeName: string;
-  lineConfigured: boolean;
   inventoryValuation: InventoryValuation;
   deadStockCount: number;
 }
@@ -36,19 +32,12 @@ export function ReportsDashboard({
   sales,
   todayDate,
   storeName,
-  lineConfigured,
   inventoryValuation,
   deadStockCount,
 }: ReportsDashboardProps) {
   const [period, setPeriod] = useState<ReportPeriod>("7d");
   const [customStart, setCustomStart] = useState(todayDate);
   const [customEnd, setCustomEnd] = useState(todayDate);
-  const [lineStatus, setLineStatus] = useState<{
-    type: "ok" | "err";
-    text: string;
-  } | null>(null);
-  const [copied, setCopied] = useState(false);
-  const [isPending, startTransition] = useTransition();
 
   const { startDate, endDate } = useMemo(
     () => resolvePeriodRange(period, todayDate, customStart, customEnd),
@@ -92,82 +81,6 @@ export function ReportsDashboard({
     [filteredSaleItems, filteredDiscount]
   );
 
-  function handleLineAction() {
-    setLineStatus(null);
-    if (lineConfigured) {
-      startTransition(async () => {
-        const res = await sendTodayLineSummaryAction();
-        if (!res.ok) {
-          setLineStatus({
-            type: "err",
-            text: res.error ?? "ส่งสรุปเข้า LINE ไม่สำเร็จ",
-          });
-          return;
-        }
-        setLineStatus({
-          type: "ok",
-          text: "ส่งสรุปยอดขายวันนี้เข้า LINE เรียบร้อยแล้ว",
-        });
-      });
-      return;
-    }
-
-    const todaySales = filterItemsByBangkokDate(
-      sales,
-      (s) => s.created_at,
-      todayDate,
-      todayDate
-    );
-    const todayTxs = filterItemsByBangkokDate(
-      transactions,
-      (tx) => tx.occurred_at,
-      todayDate,
-      todayDate
-    );
-
-    let cashSales = 0;
-    let transferSales = 0;
-    let todayDiscount = 0;
-    const todayItems: SaleItem[] = [];
-    for (const s of todaySales) {
-      const breakdown = getSalePaymentBreakdown(s);
-      todayDiscount += Number(s.discount || 0);
-      cashSales += breakdown.cash;
-      transferSales += breakdown.transfer;
-      if (s.sale_items) todayItems.push(...s.sale_items);
-    }
-
-    let todayIncome = 0;
-    let todayExpenses = 0;
-    for (const tx of todayTxs) {
-      if (tx.type === "income") todayIncome += Number(tx.amount);
-      else todayExpenses += Number(tx.amount);
-    }
-
-    const todayProfit = calculateGrossProfit(todayItems, todayDiscount);
-    const text = formatDailyLineSummary({
-      storeName,
-      dateLabel: formatDateTH(`${todayDate}T12:00:00+07:00`),
-      salesCount: todaySales.length,
-      totalSales: cashSales + transferSales,
-      cashSales,
-      transferSales,
-      totalExpenses: todayExpenses,
-      netCashflow: todayIncome - todayExpenses,
-      grossProfit: todayProfit.grossProfit,
-      itemsSold: todayProfit.byProduct.map((p) => ({
-        name: p.name,
-        qty: p.qty,
-        revenue: p.revenue,
-      })),
-    });
-
-    navigator.clipboard.writeText(text).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
-  }
-
   function handleExportCsv() {
     const csv = buildReportCsv({
       storeName,
@@ -201,29 +114,6 @@ export function ReportsDashboard({
         <div className="flex items-center gap-2">
           <button
             type="button"
-            disabled={isPending}
-            onClick={handleLineAction}
-            className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--color-accent)] px-3 text-xs font-semibold text-white transition-all duration-150 hover:bg-emerald-700 active:scale-95 disabled:opacity-60"
-          >
-            {lineConfigured ? (
-              <>
-                <Send className="h-3.5 w-3.5" />
-                <span>{isPending ? "กำลังส่ง..." : "ส่ง LINE วันนี้"}</span>
-              </>
-            ) : copied ? (
-              <>
-                <Check className="h-3.5 w-3.5" />
-                <span>คัดลอกแล้ว</span>
-              </>
-            ) : (
-              <>
-                <Copy className="h-3.5 w-3.5" />
-                <span>คัดลอกส่ง LINE</span>
-              </>
-            )}
-          </button>
-          <button
-            type="button"
             onClick={handleExportCsv}
             disabled={filteredTransactions.length === 0}
             className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-white px-3 text-xs font-semibold text-[var(--color-foreground)] transition-all duration-150 hover:bg-slate-50 active:scale-95 disabled:opacity-50"
@@ -240,18 +130,6 @@ export function ReportsDashboard({
           </Link>
         </div>
       </div>
-
-      {lineStatus ? (
-        <div
-          className={`rounded-xl border px-3 py-2 text-xs ${
-            lineStatus.type === "ok"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-              : "border-red-200 bg-red-50 text-[var(--color-destructive)]"
-          }`}
-        >
-          {lineStatus.text}
-        </div>
-      ) : null}
 
       <div className="flex flex-wrap gap-1.5 pt-1">
         {(
